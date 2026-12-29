@@ -1,4 +1,4 @@
-"""HTTP interface for a single imagewarden worker."""
+"""HTTP API."""
 
 import asyncio
 import hmac
@@ -79,7 +79,7 @@ def create_app(
                 {"code": "queue_full"}, status_code=429, headers={"Retry-After": "1"}
             )
 
-        # FastAPI already consumed the body. The next ASGI event is disconnect.
+        # The body has been read, so the next message can only be a disconnect.
         disconnected = asyncio.create_task(request.receive())
         result = asyncio.wrap_future(job)
         try:
@@ -98,7 +98,7 @@ def create_app(
     @app.get("/v1/releases", dependencies=client)
     def releases():
         states = engine.registry.states()
-        # Select from one snapshot so a simultaneous rollback cannot split the response.
+        # Use one snapshot, or a rollback could change the answer halfway through.
         by_status = {status: release for release, status in states.items()}
         serving = by_status.get("probation", by_status.get("stable"))
         return {"releases": states, "serving": serving}

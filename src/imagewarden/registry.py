@@ -1,4 +1,4 @@
-"""Transactional release state, event history and golden-set measurements."""
+"""Release states, events and scores in SQLite."""
 
 import json
 import sqlite3
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS scores (
 
 
 class InvalidTransition(ValueError):
-    """The current registry state does not allow the requested change."""
+    """The release is not in a state that allows this change."""
 
 
 @dataclass(frozen=True)
@@ -71,7 +71,7 @@ class Registry:
         with closing(sqlite3.connect(self._path)) as db, db:
             db.execute("PRAGMA foreign_keys = ON")
             if write:
-                # Reserve the writer before checking any transition preconditions.
+                # Take the write lock before reading, so two promotions cannot both pass.
                 db.execute("BEGIN IMMEDIATE")
             yield db
 

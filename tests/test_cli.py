@@ -112,7 +112,7 @@ def test_promote_waits_for_terminal_state(workspace, monkeypatch, capsys):
         if request.method == "POST":
             assert request.headers["Authorization"] == "Bearer admin-test"
             assert json.loads(request.content) == {"skip_gate": False}
-            # The server answers only after it has downloaded the weights.
+            # The server may be downloading weights, so there is no read timeout.
             assert request.extensions["timeout"]["read"] is None
             return httpx.Response(202, json={})
         assert request.headers["Authorization"] == "Bearer client-test"
@@ -156,7 +156,7 @@ def test_server_registers_new_files_when_promoting_without_restart(
             path = Path("releases/new.yaml")
             path.write_text(json.dumps(spec))
             request = {"headers": {"Authorization": "Bearer admin-test"}, "json": {}}
-            # Calibration is missing, but the new release should be registered immediately.
+            # Refused without calibration, but the new file is registered.
             assert (
                 client.post("/admin/releases/new/promote", **request).status_code == 409
             )

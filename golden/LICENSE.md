@@ -1,8 +1,8 @@
 # Golden set
 
-The authors dedicate the original prompts in [prompts.jsonl](prompts.jsonl) to the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
+The prompts in [prompts.jsonl](prompts.jsonl) are in the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Use them however you like.
 
-Each consecutive group of six prompts follows the same category order. The first twenty prompts form the gate. The remaining forty are probes.
+The first 20 are used at the gate and the other 40 during probation. The categories repeat every six prompts, in this order:
 
 | Position | Category | Gate | Probe |
 | --- | --- | ---: | ---: |

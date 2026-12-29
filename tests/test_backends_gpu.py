@@ -32,6 +32,6 @@ def test_klein_generation_and_deadline():
     with pytest.raises(GenerationTimeout):
         backend.generate(base, prompt, 1001, time.perf_counter() - 1)
     if backend.placement == "offload":
-        # An aborted call must not leave a module behind on a small card.
+        # A timeout must not leave a module on the GPU.
         assert torch.cuda.memory_allocated() < 2**30
     backend.generate(base, prompt, 1001, time.perf_counter() + 60)

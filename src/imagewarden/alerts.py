@@ -1,4 +1,4 @@
-"""Local event logs and best-effort asynchronous webhook delivery."""
+"""Alerts go to the log, and to a webhook if one is set."""
 
 import json
 import logging
@@ -53,7 +53,7 @@ class Alerts:
             self._worker.join(timeout)
 
     def _deliver(self):
-        # HTTPX logs full URLs at INFO, including webhook secrets.
+        # httpx logs the full URL at INFO, and webhook URLs contain a secret.
         worker = get_ident()
         http_log = logging.getLogger("httpx")
 

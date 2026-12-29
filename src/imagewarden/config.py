@@ -1,4 +1,4 @@
-"""Validated model releases and process settings."""
+"""Release files and settings."""
 
 import hashlib
 import json
@@ -18,7 +18,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Release(BaseModel, frozen=True, extra="forbid", strict=True, allow_inf_nan=False):
-    """A pinned model and the generation settings evaluated together."""
+    """A pinned model together with its generation settings."""
 
     id: str = Field(pattern=r"\S")
     repo: str = Field(pattern=r"\S")
@@ -36,7 +36,7 @@ class Release(BaseModel, frozen=True, extra="forbid", strict=True, allow_inf_nan
 
     @property
     def digest(self) -> str:
-        """Hash validated content independently of YAML formatting and field order."""
+        """Hash of the content, ignoring YAML formatting and field order."""
         content = json.dumps(self.model_dump(), sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
@@ -44,14 +44,14 @@ class Release(BaseModel, frozen=True, extra="forbid", strict=True, allow_inf_nan
 class _ReleaseLoader(yaml.SafeLoader):
     def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict:
         mapping = super().construct_mapping(node, deep=deep)
-        # PyYAML normally keeps only the last value of a repeated field.
+        # PyYAML silently keeps the last value when a field is repeated.
         if len(mapping) != len(node.value):
             raise ValueError("Duplicate YAML field")
         return mapping
 
 
 def load_releases(directory: Path) -> dict[str, Release]:
-    """Read one release per YAML file, refusing ambiguous release IDs."""
+    """Read one release per YAML file. Duplicate IDs are an error."""
     releases: dict[str, Release] = {}
     for path in sorted(directory.iterdir()):
         if path.suffix not in {".yaml", ".yml"} or not path.is_file():
@@ -68,7 +68,7 @@ def load_releases(directory: Path) -> dict[str, Release]:
 
 
 class Settings(BaseSettings):
-    """Process-wide settings, read from environment variables at startup."""
+    """Settings from environment variables."""
 
     model_config = SettingsConfigDict(hide_input_in_errors=True, allow_inf_nan=False)
 

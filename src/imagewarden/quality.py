@@ -9,7 +9,7 @@ REVISION = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
 
 
 def is_degenerate(image: Image.Image) -> bool:
-    # Pool spatial variance across channels so a solid color is still flat.
+    # Per channel, because a solid red image still varies between channels.
     variances = ImageStat.Stat(image).var
     return math.sqrt(sum(variances) / len(variances)) < 2
 

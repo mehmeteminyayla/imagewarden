@@ -1,4 +1,4 @@
-"""Bounded live queue and single-owner pipeline worker."""
+"""The request queue and the one thread that uses the GPU."""
 
 import base64
 import hashlib
@@ -90,7 +90,7 @@ class Generation:
         info.add_text("ai_generated", "true")
         info.add_text("release_id", release.id)
         output = io.BytesIO()
-        # Fast compression: the GPU waits for this step.
+        # The GPU sits idle during this, so prefer speed over file size.
         image.save(output, format="PNG", pnginfo=info, compress_level=1)
         data = base64.b64encode(output.getvalue()).decode("ascii")
         end = clock()
@@ -236,7 +236,7 @@ class Engine:
             raise InvalidTransition("Candidate already exists")
 
     def fetch(self, release: Release) -> None:
-        """Download weights while the worker still serves live requests."""
+        """Download weights before the GPU thread has to stop for them."""
         with self._condition:
             self._check_promotable()
         try:
@@ -291,7 +291,7 @@ class Engine:
             if recovered:
                 self.metrics.rollbacks.labels(recovered, "restart").inc()
                 self.alerts.send("rolled_back", recovered, "restart")
-        except Exception as exc:  # noqa: BLE001 - initialization job on GPU thread
+        except Exception as exc:  # noqa: BLE001
             log.error("Startup failed: %s", type(exc).__name__)
             self._started.set_exception(exc)
             return
@@ -367,13 +367,13 @@ class Engine:
                     self._live_since_probe = 0
                     return "probe", trial, None
                 if self._queue:
-                    # Read first: a failure here must leave the job in the queue.
+                    # Do this before taking the job, or a database error would lose it.
                     serving = self.registry.serving()
                     job, submitted, future = self._queue.popleft()
                     self.metrics.queue.set(len(self._queue))
                     if future.set_running_or_notify_cancel():
                         if quota == 0:
-                            # A batch gate paused on a shared classifier outage.
+                            # The classifier is down and the candidate is loaded, so stable cannot answer.
                             future.set_exception(JobError("safety_unavailable"))
                             self.metrics.requests.labels(
                                 self._stable.id, "safety_unavailable"
@@ -388,7 +388,7 @@ class Engine:
         trial.started = self.clock()
         try:
             self.backend.prepare(trial.release)
-        except Exception as exc:  # noqa: BLE001 - GPU preparation job
+        except Exception as exc:  # noqa: BLE001
             log.error("Candidate preparation failed: %s", type(exc).__name__)
             self._finish(trial, "errors")
             return
@@ -415,7 +415,7 @@ class Engine:
             )
             self._classifier_failures = 0
             score = job.score(prompt["id"], image, blocked, self.scorer)
-        except Exception as exc:  # noqa: BLE001 - GPU probe job
+        except Exception as exc:  # noqa: BLE001
             log.error(
                 "Probe failed release=%s stage=%s error=%s",
                 release.id,
@@ -545,7 +545,8 @@ class Engine:
                 )
             else:
                 result = job.response(release, image, self.clock, submitted)
-        except Exception as exc:  # noqa: BLE001 - GPU job boundary, never log prompt data.
+        except Exception as exc:  # noqa: BLE001
+            # Log the type only. The message could contain the prompt.
             if job.stage == "safety":
                 code = "safety_unavailable"
                 self._classifier_failed(release_id)

@@ -1,4 +1,4 @@
-"""Image generation on a single worker, with a deterministic CPU test backend."""
+"""Image generation with diffusers, plus a fake backend for tests."""
 
 import gc
 import time
@@ -100,7 +100,7 @@ class DiffusersBackend:
         import torch
         import transformers
 
-        # Scores are comparable only if everything that can change them is equal.
+        # Anything that can change a score belongs in this key.
         return "|".join(
             (
                 torch.cuda.get_device_name(),
@@ -204,7 +204,7 @@ class DiffusersBackend:
         except torch.cuda.OutOfMemoryError:
             pass
         except Exception:
-            # An aborted call skips diffusers' own offload cleanup.
+            # diffusers only cleans up after a call that finishes.
             pipe.maybe_free_model_hooks()
             raise
         else:

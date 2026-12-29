@@ -1,4 +1,4 @@
-"""Pair golden scores and validate the calibration used for release decisions."""
+"""Compare golden-set scores and check the calibration file."""
 
 from collections.abc import Sequence
 from math import isfinite

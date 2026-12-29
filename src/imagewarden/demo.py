@@ -1,4 +1,4 @@
-"""Exercise independent rollouts under continuous single-client traffic."""
+"""Run the four rollout scenarios while a client keeps sending requests."""
 
 import os
 import platform
@@ -59,7 +59,7 @@ def metadata(settings):
 def _exercise(engine, release_id, skip_gate, golden):
     answered = failed = candidate = 0
     live = []
-    # Keep one live request outstanding. Never write image responses to disk.
+    # There is always one request in flight. Images are thrown away.
     future = engine.submit(golden[0]["prompt"], golden[0]["seed"])
     started = engine.clock()
     engine.promote(release_id, skip_gate)

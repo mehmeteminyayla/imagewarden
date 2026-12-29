@@ -1,10 +1,8 @@
-"""Shared test helpers."""
-
 from threading import Event
 
 
 def start_with_baseline(engine):
-    """Start the engine and wait for its first complete check of stable."""
+    """Start the engine and wait until it has scored stable once."""
     done = Event()
     complete = engine._complete_monitor
 

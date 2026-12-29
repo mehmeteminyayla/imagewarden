@@ -115,7 +115,7 @@ def test_pipeline_reuse_offload_warmups_and_deadline(monkeypatch):
     ]
     with pytest.raises(GenerationTimeout):
         backend.generate(variant, "test", 123, 0)
-    # An aborted call skips the cleanup that diffusers runs at the end.
+    # diffusers does not clean up after a timeout, so the backend has to.
     assert calls[-1] == "free"
     other = MODEL.model_copy(update={"revision": "b" * 40})
     backend.prepare(other)

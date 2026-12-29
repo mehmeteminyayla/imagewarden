@@ -1,4 +1,4 @@
-"""Prometheus collectors scoped to a single engine."""
+"""Prometheus metrics. Each engine has its own registry."""
 
 from prometheus_client import (
     CollectorRegistry,

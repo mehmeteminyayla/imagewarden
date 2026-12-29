@@ -1,4 +1,4 @@
-"""Golden-set measurement and paired A/A calibration."""
+"""Score a release on the golden set, and work out the quality margins."""
 
 import time
 from dataclasses import asdict

@@ -1,4 +1,4 @@
-"""Run from the project root with a local releases directory and golden set."""
+"""Command line. Run it from the directory that holds releases/ and golden/."""
 
 import argparse
 import hashlib
@@ -74,7 +74,7 @@ def promote(settings, release_id, skip_gate):
             f"/admin/releases/{quote(release_id, safe='')}/promote",
             headers=admin,
             json={"skip_gate": skip_gate},
-            timeout=None,  # The server downloads new weights before it answers.
+            timeout=None,  # The server may download weights first.
         )
         if response.status_code == 409:
             print(response.json().get("reason", "Promotion conflict"), file=sys.stderr)
@@ -107,7 +107,7 @@ def main(argv=None):
     promotion.add_argument(
         "--skip-gate",
         action="store_true",
-        help="Bypass the gate only for an approved experiment",
+        help="Go straight to probation (for demos and experiments)",
     )
     args = parser.parse_args(argv)
     settings = Settings()
@@ -191,7 +191,7 @@ def main(argv=None):
         golden,
         None,
         calibration=load_calibration(),
-        # Shut the server down so that a supervisor can restart it.
+        # Stop the server so whatever supervises it can start a new one.
         on_failure=lambda: os.kill(os.getpid(), signal.SIGINT),
     )
     app = create_app(engine, settings, release_dir=Path("releases"))

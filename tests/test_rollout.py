@@ -155,7 +155,7 @@ def test_healthy_release_needs_all_scores_and_full_duration(tmp_path, monkeypatc
         engine.submit("live", 11).result(5)
         assert engine.wait_for_idle(timeout=5)
         assert engine.registry.states() == {"base": "retired", "trial": "stable"}
-        # The margins were measured on the retired release.
+        # The margins still belong to the old stable release.
         engine.registry.register(
             engine.registry.stable().model_copy(update={"id": "next"})
         )
