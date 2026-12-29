@@ -1,6 +1,6 @@
 # Status
 
-Phase: build
+Phase: v0.1.0 DONE 
 
 Next step: Confirm that CI passes on GitHub and that the Docker image builds, then set the phase to operate.
 
