@@ -55,33 +55,33 @@ A release that is slower on purpose can raise `max_latency_ratio` in its YAML fi
 
 ## Results
 
-I ran four scenarios on one NVIDIA L4 (24 GB) with FLUX.2 klein 4B at 1024x1024, at commit `f27c4b8`. A client sent requests the whole time.
+I ran four scenarios on one NVIDIA L4 (24 GB) with FLUX.2 klein 4B at 1024x1024, at commit `aa83d9c`. A client sent requests the whole time.
 
 | | Release | Gate | Outcome | Time to decision | Requests it answered |
 | --- | --- | --- | --- | --- | --- |
-| A | 1 step (bad images) | on | rejected for quality | 127.8 s | 0 |
-| B | 1 step (bad images) | skipped | rolled back for quality | 76.5 s | 20 |
-| C | 12 steps (slow) | skipped | rolled back for latency | 225.6 s | 10 |
-| D | 4 steps (same as stable) | on | became stable | 781.0 s | 98 |
+| A | 1 step (bad images) | on | rejected for quality | 114.0 s | 0 |
+| B | 1 step (bad images) | skipped | rolled back for quality | 67.5 s | 20 |
+| C | 12 steps (slow) | skipped | rolled back for latency | 206.6 s | 10 |
+| D | 4 steps (same as stable) | on | became stable | 762.0 s | 114 |
 
 No request failed in any of them. Generation times:
 
 | Release | p50 | p95 |
 | --- | --- | --- |
-| Stable, 4 steps | 3,857 ms | 3,893 ms |
-| 1 step (scenario A) | 1,368 ms | 1,373 ms |
-| 12 steps | 10,604 ms | 10,719 ms |
+| Stable, 4 steps | 3,599 ms | 3,609 ms |
+| 1 step (scenario A) | 1,277 ms | 1,281 ms |
+| 12 steps | 9,803 ms | 9,814 ms |
 
 Peak GPU memory was about 20 GiB. The raw numbers are in [`results/summary.json`](results/summary.json) and [`calibration.json`](calibration.json).
 
 Please read these with some caution:
 
-- It was one run on one GPU. It shows that the mechanism works. It says nothing about how often a subtle regression would slip through.
+- I have run the scenarios twice, both times on an L4 and with the same prompts. The outcomes were the same. That shows the mechanism works, but not how often a subtle regression would slip through.
 - Only the sharpness score caught the one-step release. Its prompt-match score also dropped, but not by enough to count as proof.
-- Switching back took 1.3 ms because all four releases use the same weights. Going back to a different model means moving it onto the GPU again, and I have not measured that.
+- Switching back took under 2 ms because all four releases use the same weights. Going back to a different model means moving it onto the GPU again, and I have not measured that.
 - D is a false-alarm test. It has the same settings as stable, so it is supposed to pass.
 
-Scores are now tied to more of the environment than they were at `f27c4b8`, so the server will not accept the checked-in `calibration.json` for promotions. Run your own calibration, as shown below.
+The checked-in `calibration.json` is only valid for the exact setup it was measured on. On any other GPU or library version the server refuses promotions until you run your own calibration, as shown below.
 
 ## Try it without a GPU
 
@@ -227,7 +227,7 @@ The classifier only answers one question: is this NSFW? It was not built to catc
 - One process, one GPU. A second worker would load the model a second time and keep its own queue.
 - The queue is in memory, so waiting requests are lost when the process restarts.
 - Switching between different models needs enough RAM to keep the old one ready.
-- I have not yet built the Docker image or tested `PLACEMENT=offload` on a real GPU.
+- I have not run the Docker image on a GPU yet. `PLACEMENT=offload` passes the GPU test, but the scenarios above all used `gpu`.
 - There is no web UI, image-to-image, LoRA, multi-GPU support or Kubernetes setup.
 
 ## Licence
