@@ -91,7 +91,10 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("bootstrap").add_argument("release_id")
     commands.add_parser("calibrate").add_argument("--bad", required=True)
-    commands.add_parser("serve")
+    commands.add_parser("serve").add_argument("--host", default="127.0.0.1")
+    commands.add_parser("demo").add_argument(
+        "--out", type=Path, default=Path("results")
+    )
     promotion = commands.add_parser("promote")
     promotion.add_argument("release_id")
     promotion.add_argument(
@@ -142,6 +145,36 @@ def main(argv=None):
             return 1
         return 0
     backend, classifier, scorer = components(settings)
+    if args.action == "demo":
+        from .demo import metadata, scenarios
+
+        calibration = load_calibration()
+        report = metadata(settings)
+        report["env_key"] = backend.env_key()
+        report["scenarios"] = {}
+        for name, result in scenarios(
+            registry,
+            releases,
+            golden,
+            settings,
+            backend,
+            classifier,
+            scorer,
+            calibration,
+        ):
+            report["scenarios"][name] = result
+            args.out.mkdir(parents=True, exist_ok=True)
+            write_json(args.out / "summary.json", report)
+            print(
+                name,
+                result["outcome"],
+                result["reason"],
+                "expected" if result["matches_expected"] else "unexpected",
+                flush=True,
+            )
+        return (
+            0 if all(r["matches_expected"] for r in report["scenarios"].values()) else 1
+        )
     engine = Engine(
         settings,
         registry,
@@ -152,5 +185,5 @@ def main(argv=None):
         None,
         calibration=load_calibration(),
     )
-    uvicorn.run(create_app(engine, settings), host="127.0.0.1", port=8000, workers=1)
+    uvicorn.run(create_app(engine, settings), host=args.host, port=8000, workers=1)
     return 0

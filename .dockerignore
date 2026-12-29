@@ -1,0 +1,8 @@
+**
+!pyproject.toml
+!uv.lock
+!LICENSE
+!src/imagewarden/*.py
+!golden/prompts.jsonl
+!golden/LICENSE.md
+!releases/*.yaml

@@ -299,3 +299,13 @@ def test_unavailable_classifier_cannot_strand_requests_during_batch_gate(
             waiting.result(1)
         assert engine.registry.states()["trial"] == "gating"
         assert engine.rollback() == "trial"
+
+
+def test_stop_with_active_trial_releases_idle_waiters(tmp_path, monkeypatch):
+    with service(tmp_path, probation=600) as engine:
+        with pause_probe(engine, monkeypatch, 59) as entered:
+            engine.promote("trial", skip_gate=True)
+            assert entered.wait(5)
+        engine.stop()
+        with pytest.raises(RuntimeError, match="stopped"):
+            engine.wait_for_idle(timeout=0)

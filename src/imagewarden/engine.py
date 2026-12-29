@@ -147,6 +147,7 @@ class Engine:
         self.alerts = alerts or Alerts(settings.alert_webhook_url)
         self._calibration = calibration
         self._trial = None
+        self.last_outcome = None
         self._manual = None
         self._baseline = {}
         self._monitor = {}
@@ -186,7 +187,7 @@ class Engine:
             while self._queue:
                 self._queue.popleft()[2].cancel()
             self.metrics.queue.set(0)
-            self._condition.notify()
+            self._condition.notify_all()
         if self.alive:
             self._thread.join()
 
@@ -205,7 +206,7 @@ class Engine:
             job = Generation(prompt, seed if seed is not None else secrets.randbits(32))
             self._queue.append((job, self.clock(), future))
             self.metrics.queue.set(len(self._queue))
-            self._condition.notify()
+            self._condition.notify_all()
             return future
 
     def wait_for_baseline(self, timeout=None):
@@ -213,7 +214,12 @@ class Engine:
 
     def wait_for_idle(self, timeout=None):
         with self._condition:
-            return self._condition.wait_for(lambda: self._trial is None, timeout)
+            self._condition.wait_for(
+                lambda: self._trial is None or self._stopping, timeout
+            )
+            if self._stopping and self._trial:
+                raise RuntimeError("Worker stopped during evaluation")
+            return self._trial is None
 
     def promote(self, release_id: str, skip_gate: bool) -> None:
         with self._condition:
@@ -224,6 +230,7 @@ class Engine:
             if self._trial:
                 raise InvalidTransition("Candidate already exists")
             self.registry.begin(release_id, skip_gate=skip_gate)
+            self.last_outcome = None
             self._trial = Trial(self.registry.candidate(), not skip_gate, self.clock())
             self._retry_at = 0
             self._condition.notify_all()
@@ -436,6 +443,7 @@ class Engine:
     def _finish(self, trial, reason, healthy=False):
         start = self.clock()
         release = trial.release
+        rollback_s = None
         shared = release.weights_key == self._stable.weights_key
         if healthy:
             self.registry.finalize()
@@ -462,11 +470,17 @@ class Engine:
             self.backend.prepare(self._stable)
             self._gate_interruption(trial)
             if not trial.gating:
-                self.metrics.rollback_seconds.labels(release.id).observe(
-                    self.clock() - start
-                )
+                rollback_s = self.clock() - start
+                self.metrics.rollback_seconds.labels(release.id).observe(rollback_s)
             self.alerts.send(kind, release.id, reason, details)
         with self._condition:
+            self.last_outcome = {
+                "decision_at": start,
+                "rollback_s": rollback_s,
+                "reason": reason,
+                "generate_ms": trial.generate_ms,
+                "quality": trial.quality,
+            }
             self._trial = None
             if self._manual:
                 if reason == "manual":
