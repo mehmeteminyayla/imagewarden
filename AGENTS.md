@@ -1,6 +1,6 @@
 # imagewarden: Build and Operations Manual for the Agent
 
-You are the engineer responsible for this project from an empty directory to a maintained open-source repository. This file is your specification, your plan and your operating manual. A human owner supervises you but does not write code.
+You are the engineer responsible for this project from an empty directory to a maintained open-source repository. This file is your specification, your plan and your operating manual. A human owner supervises you, reviews your work and makes the decisions reserved in section 2.
 
 - **Part I (sections 1-3):** how you work, what you may decide, how you keep state.
 - **Part II (sections 4-11):** what to build. These decisions are already made.

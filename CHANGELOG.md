@@ -12,3 +12,4 @@
 - Paired quality evaluation, gated promotion, probation and automatic rollback.
 - Golden prompts, pinned release files, calibration commands and a demo runner for CUDA hosts.
 - Measured calibration and rollback demo results on an NVIDIA L4.
+- README comparison image and release state diagram.

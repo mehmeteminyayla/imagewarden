@@ -36,3 +36,4 @@ weights/
 *.jpg
 *.jpeg
 *.webp
+!/docs/*.jpg

@@ -2,7 +2,7 @@
 
 Phase: build
 
-Next step: Ask the owner to approve a remote repository so CI can run, then finish the open checks below.
+Next step: Confirm that CI passes on GitHub and that the Docker image builds, then set the phase to operate.
 
 ## Tasks
 
@@ -14,7 +14,7 @@ Next step: Ask the owner to approve a remote repository so CI can run, then fini
 - [x] 6 Gate, probation and rollback (commit 31858c3)
 - [x] 7 CLI and calibration (commit 26a6be5)
 - [x] 8 Demo on a real GPU (runner in 133e8ce, measured on 2026-12-29, Docker image not built)
-- [ ] 9 README (measured results added, server requests not yet verified on a GPU)
+- [x] 9 README (measured results added, server requests verified on an NVIDIA L4)
 
 ## Environment
 
@@ -38,15 +38,20 @@ GPU run, 2026-12-29: Hugging Face Job `6b33b1695a1feff199900b10`, flavor `l4x1`,
 - Demo exit code 0. Scenarios A-D matched. See `results/summary.json`.
 - 165 CPU tests also passed on Linux x86_64 in a separate CPU job.
 
+Server check, 2026-12-29: Hugging Face Job `6b33bd716653ff6ce5286a6e`, flavor `l4x1`, 7 minutes, same source as f27c4b8.
+
+- `readyz`, `releases` and `images` from the README returned 200 with the real model.
+- Missing key and API key on an admin route returned 401. The server log contained no prompt text.
+- `imagewarden promote klein-1step` through the enabled gate ended in `rejected` for `quality`.
+
 ## Blocked
 
-- GitHub Actions has not run: needs a remote repository, which the owner must approve.
-- Docker image not built: needs a host with a Docker daemon.
-- `imagewarden serve` and the README `curl` requests not run with the real model: needs GPU.
+- GitHub Actions has not run: the owner approved a GitHub repository but has not pushed yet.
+- Docker image not built: the owner runs the build, this session cannot reach the Docker daemon.
 
 ## Deviations
 
-2026-12-29: Phase stays `build` until the three checks above pass.
+2026-12-29: Phase stays `build` until the two checks above pass.
 2026-12-29: Rollback time was measured only for releases that share weights. All supplied releases use one model.
 
 ## Open questions for the owner

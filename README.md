@@ -1,6 +1,23 @@
 # imagewarden
 
+[![CI](https://github.com/mehmeteminyayla/imagewarden/actions/workflows/ci.yml/badge.svg)](https://github.com/mehmeteminyayla/imagewarden/actions/workflows/ci.yml)
+
 imagewarden evaluates text-to-image releases before they receive traffic and can restore the trusted release automatically during probation. If you only need an HTTP queue, cancellation and event streaming, use [`diffusers serve`](https://github.com/huggingface/diffusers/tree/v0.44.0/src/diffusers/commands/serve). imagewarden adds an output classifier, Prometheus metrics, a quality gate and automatic rollback to the serving workflow supported by the pinned Diffusers version.
+
+![Two prompts rendered by the stable four-step release and by the degraded one-step release](docs/comparison.jpg)
+
+*The same prompts and seeds on the stable release and on a deliberately degraded one. The gate rejects the second.*
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> gating: promote
+    gating --> rejected: worse on golden set
+    gating --> probation: no regression found
+    probation --> rolled_back: errors, latency, quality, safety or inconclusive
+    probation --> stable: all checks pass
+    stable --> retired: replaced
+```
 
 **Scenario B** sends live traffic to a deliberately degraded release that skips the gate. On an NVIDIA L4 it was rolled back with no human action:
 
