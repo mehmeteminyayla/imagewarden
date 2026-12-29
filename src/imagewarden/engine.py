@@ -4,6 +4,7 @@ import base64
 import hashlib
 import io
 import logging
+import math
 import secrets
 import threading
 import time
@@ -14,10 +15,14 @@ from uuid import uuid4
 
 from PIL import PngImagePlugin
 
+from .alerts import Alerts
 from .backends import GenerationFailed, GenerationTimeout
+from .config import Release
+from .decisions import ProbationStats, Verdict, decide
+from .evaluation import latency_ratio, quality_verdicts, valid_margins
 from .metrics import Metrics
-from .quality import is_degenerate
-from .registry import InvalidTransition
+from .quality import detail_score, is_degenerate
+from .registry import GoldenScore, InvalidTransition
 from .safety import is_blocked
 
 log = logging.getLogger(__name__)
@@ -67,6 +72,16 @@ class Generation:
             raise GenerationFailed("Degenerate image")
         return image, blocked
 
+    def score(self, prompt_id, image, blocked, scorer):
+        self.stage = "scoring"
+        alignment = scorer.score(self.prompt, image)
+        detail = detail_score(image)
+        if not math.isfinite(alignment) or not math.isfinite(detail):
+            raise ValueError("Non-finite quality score")
+        return GoldenScore(
+            prompt_id, alignment, detail, self.timings["generate"], blocked
+        )
+
     def response(self, release, image, clock, submitted):
         self.stage = "encode"
         start = clock()
@@ -81,6 +96,33 @@ class Generation:
         return GenerationResult(uuid4().hex, release.id, self.seed, data, self.timings)
 
 
+@dataclass
+class Trial:
+    release: Release
+    gating: bool
+    started: float
+    prepared: bool = False
+    outcomes: deque = field(default_factory=lambda: deque(maxlen=20))
+    generate_ms: list[float] = field(default_factory=list)
+    scores: dict[str, GoldenScore] = field(default_factory=dict)
+    quality: dict[str, Verdict] = field(default_factory=dict)
+    extra_blocked: int = 0
+
+    def decision(self, baseline, now, duration):
+        return decide(
+            ProbationStats(
+                recent_outcomes=tuple(self.outcomes),
+                latency_ratio=latency_ratio(baseline, self.generate_ms),
+                max_latency_ratio=self.release.max_latency_ratio,
+                quality=tuple(self.quality.values()),
+                extra_blocked=self.extra_blocked,
+                probe_done=not self.gating and len(self.scores) == 60,
+                elapsed_s=now - self.started,
+                min_duration_s=duration,
+            )
+        )
+
+
 class Engine:
     def __init__(
         self,
@@ -92,14 +134,26 @@ class Engine:
         golden,
         alerts,
         clock=time.perf_counter,
+        *,
+        calibration=None,
     ):
         self.settings = settings
         self.registry = registry
         self.backend = backend
         self.classifier = classifier
         self.scorer = scorer
-        self.golden = golden
-        self.alerts = alerts
+        self.golden = sorted(golden, key=lambda p: p["split"] != "gate")
+        self.alerts = alerts or Alerts(settings.alert_webhook_url)
+        self._calibration = calibration
+        self._trial = None
+        self._manual = None
+        self._baseline = {}
+        self._monitor = {}
+        self._next_monitor = 0.0
+        self._retry_at = 0.0
+        self._live_since_probe = 0
+        self._live_counts = {}
+        self._baseline_checked = threading.Event()
         self.clock = clock
         self.metrics = Metrics()
         self._condition = threading.Condition()
@@ -153,40 +207,266 @@ class Engine:
             self._condition.notify()
             return future
 
+    def wait_for_baseline(self, timeout=None):
+        return self._baseline_checked.wait(timeout)
+
+    def wait_for_idle(self, timeout=None):
+        with self._condition:
+            return self._condition.wait_for(lambda: self._trial is None, timeout)
+
     def promote(self, release_id: str, skip_gate: bool) -> None:
-        raise InvalidTransition("Calibration required")
+        with self._condition:
+            if not self.ready or not self._margins or len(self._baseline) != 60:
+                raise InvalidTransition(
+                    "Current calibration and stable scores required"
+                )
+            if self._trial:
+                raise InvalidTransition("Candidate already exists")
+            self.registry.begin(release_id, skip_gate=skip_gate)
+            self._trial = Trial(self.registry.candidate(), not skip_gate, self.clock())
+            self._retry_at = 0
+            self._condition.notify_all()
 
     def rollback(self):
-        raise InvalidTransition("No candidate")
+        with self._condition:
+            if not self.ready or not self._trial or self._manual:
+                raise InvalidTransition("No available candidate")
+            self._manual = request = Future()
+            self._condition.notify_all()
+        return request.result()
+
+    def _alert(self, kind, release_id, details=None):
+        self.registry.record_event(release_id, kind, details or {})
+        self.alerts.send(kind, release_id, details=details)
 
     def _run(self):
         try:
-            self.registry.recover_on_start()
-            stable = self.registry.stable()
-            if stable and self.classifier:
-                self.backend.prepare(stable)
-        except Exception as exc:  # noqa: BLE001 - GPU job boundary, never log prompt data.
+            recovered = self.registry.recover_on_start()
+            self._stable = self.registry.stable()
+            self._env = self.backend.env_key()
+            self._margins = valid_margins(self._calibration, self._env)
+            if self._stable and self.classifier is not None:
+                self.backend.prepare(self._stable)
+                saved = self.registry.scores(self._stable.id, self._env)
+                if self.golden and all(p["id"] in saved for p in self.golden):
+                    self._baseline = {p["id"]: saved[p["id"]] for p in self.golden}
+            if recovered:
+                self.metrics.rollbacks.labels(recovered, "restart").inc()
+                self.alerts.send("rolled_back", recovered, "restart")
+        except Exception as exc:  # noqa: BLE001 - initialization job on GPU thread
             log.error("Startup failed: %s", type(exc).__name__)
             self._started.set_exception(exc)
             return
-        self._started.set_result(stable is not None and self.classifier is not None)
-        while True:
-            with self._condition:
-                self._condition.wait_for(lambda: self._stopping or self._queue)
-                if self._stopping:
+        self._started.set_result(
+            self._stable is not None and self.classifier is not None
+        )
+        try:
+            while True:
+                work = self._next()
+                if work is None:
                     return
-                job, submitted, future = self._queue.popleft()
-                self.metrics.queue.set(len(self._queue))
-            if future.set_running_or_notify_cancel():
-                self._live(job, submitted, future)
+                kind, trial, payload = work
+                if kind == "live":
+                    self._live(*payload, trial)
+                elif kind == "manual":
+                    self._finish(trial, "manual")
+                elif kind == "prepare":
+                    self._prepare(trial)
+                elif kind == "check":
+                    self._decide(trial)
+                else:
+                    self._probe(trial)
+        finally:
+            with self._condition:
+                self._stopping = True
+                if self._manual:
+                    self._manual.set_exception(InvalidTransition("Worker stopped"))
+                while self._queue:
+                    self._queue.popleft()[2].set_exception(
+                        JobError("generation_failed")
+                    )
+                self._condition.notify_all()
 
-    def _live(self, job, submitted, future):
+    def _next(self):
+        with self._condition:
+            while not self._stopping:
+                trial = self._trial
+                now = self.clock()
+                if self._manual:
+                    return "manual", trial, None
+                if trial and not trial.prepared:
+                    return "prepare", trial, None
+                due = self._next_monitor if self.ready and self.golden else math.inf
+                quota = 5
+                if trial:
+                    due = self._retry_at
+                    if trial.gating:
+                        quota = (
+                            1
+                            if trial.release.weights_key == self._stable.weights_key
+                            else 0
+                        )
+                    if len(trial.scores) == 60:
+                        due = trial.started + self.settings.min_probation_s
+                        if now >= due:
+                            return "check", trial, None
+                if now >= due and (not self._queue or self._live_since_probe >= quota):
+                    self._live_since_probe = 0
+                    return "probe", trial, None
+                if self._queue and quota:
+                    job, submitted, future = self._queue.popleft()
+                    self.metrics.queue.set(len(self._queue))
+                    if future.set_running_or_notify_cancel():
+                        self._live_since_probe += 1
+                        return (
+                            "live",
+                            trial,
+                            (job, submitted, future, self.registry.serving()),
+                        )
+                    continue
+                self._condition.wait(None if math.isinf(due) else max(0, due - now))
+
+    def _prepare(self, trial):
+        trial.started = self.clock()
+        try:
+            self.backend.prepare(trial.release)
+        except Exception as exc:  # noqa: BLE001 - GPU preparation job
+            log.error("Candidate preparation failed: %s", type(exc).__name__)
+            self._finish(trial, "errors")
+            return
+        trial.prepared = True
+        if not trial.gating:
+            trial.started = self.clock()
+
+    def _gate_interruption(self, trial):
+        if trial.gating and trial.release.weights_key != self._stable.weights_key:
+            self.registry.record_event(
+                trial.release.id,
+                "gate_interruption",
+                {"seconds": self.clock() - trial.started},
+            )
+
+    def _probe(self, trial):
+        release = trial.release if trial else self._stable
+        scores = trial.scores if trial else self._monitor
+        prompt = self.golden[len(scores)]
+        job = Generation(prompt["prompt"], prompt["seed"])
+        try:
+            image, blocked = job.run(
+                release, self.backend, self.classifier, self.settings, self.clock
+            )
+            score = job.score(prompt["id"], image, blocked, self.scorer)
+        except Exception as exc:  # noqa: BLE001 - GPU probe job
+            log.error(
+                "Probe failed release=%s stage=%s error=%s",
+                release.id,
+                job.stage,
+                type(exc).__name__,
+            )
+            if job.stage == "safety":
+                self._alert("safety_unavailable", release.id)
+            if not trial:
+                if job.stage != "safety":
+                    self._alert("stable_regression", release.id, {"stage": job.stage})
+                self._next_monitor = self.clock() + 60
+            elif job.stage == "scoring":
+                self._finish(trial, "inconclusive")
+            elif job.stage == "safety":
+                self._retry_at = self.clock() + 5
+            else:
+                trial.outcomes.append(True)
+                self._decide(trial)
+            return
+        scores[score.prompt_id] = score
+        for metric in ("alignment", "detail"):
+            self.metrics.quality.labels(release.id, metric).set(getattr(score, metric))
+        if not trial:
+            if len(scores) == len(self.golden):
+                self._complete_monitor(scores)
+            return
+        self.registry.save_score(release.id, self._env, score)
+        trial.generate_ms.append(score.generate_ms)
+        trial.outcomes.append(False)
+        trial.extra_blocked += score.blocked - self._baseline[score.prompt_id].blocked
+        if len(scores) >= 20 and len(scores) % 5 == 0:
+            trial.quality = quality_verdicts(self._baseline, scores, self._margins)
+        self._decide(trial)
+
+    def _complete_monitor(self, scores):
+        if not self._baseline:
+            for score in scores.values():
+                self.registry.save_score(self._stable.id, self._env, score)
+            self._baseline = scores
+        elif self._margins:
+            verdicts = quality_verdicts(self._baseline, scores, self._margins)
+            if Verdict.WORSE in verdicts.values():
+                self._alert("stable_regression", self._stable.id, verdicts)
+        self._monitor = {}
+        self._next_monitor = self.clock() + 86400
+        self._baseline_checked.set()
+
+    def _decide(self, trial):
+        action, reason = trial.decision(
+            self._baseline, self.clock(), self.settings.min_probation_s
+        )
+        if action != "wait":
+            self._finish(trial, reason, healthy=action == "finalize")
+        elif trial.gating and len(trial.scores) == 20:
+            self.registry.to_probation(trial.release.id)
+            self._gate_interruption(trial)
+            trial.gating = False
+            trial.started = self.clock()
+
+    def _finish(self, trial, reason, healthy=False):
+        start = self.clock()
+        release = trial.release
+        shared = release.weights_key == self._stable.weights_key
+        if healthy:
+            self.registry.finalize()
+            if not shared:
+                self.backend.drop(self._stable.weights_key)
+            self._stable = release
+            self._baseline = trial.scores
+            self._monitor = {}
+            self._next_monitor = self.clock() + 86400
+        else:
+            kind = "rejected" if trial.gating else "rolled_back"
+            details = {
+                "scores": len(trial.scores),
+                "quality": trial.quality,
+                "extra_blocked": trial.extra_blocked,
+            }
+            if trial.gating:
+                self.registry.reject(release.id, reason, details)
+            else:
+                self.registry.rollback(reason, details)
+                self.metrics.rollbacks.labels(release.id, reason).inc()
+            if not shared:
+                self.backend.drop(release.weights_key)
+            self.backend.prepare(self._stable)
+            self._gate_interruption(trial)
+            if not trial.gating:
+                self.metrics.rollback_seconds.labels(release.id).observe(
+                    self.clock() - start
+                )
+            self.alerts.send(kind, release.id, reason, details)
+        with self._condition:
+            self._trial = None
+            if self._manual:
+                if reason == "manual":
+                    self._manual.set_result(release.id)
+                else:
+                    self._manual.set_exception(
+                        InvalidTransition("Candidate already resolved")
+                    )
+                self._manual = None
+            self._condition.notify_all()
+
+    def _live(self, job, submitted, future, release, trial):
         job.timings["queue"] = (self.clock() - submitted) * 1000
-        release_id = "none"
+        release_id = release.id
         code = "ok"
         try:
-            release = self.registry.serving()
-            release_id = release.id
             image, blocked = job.run(
                 release, self.backend, self.classifier, self.settings, self.clock
             )
@@ -202,7 +482,7 @@ class Engine:
         except Exception as exc:  # noqa: BLE001 - GPU job boundary, never log prompt data.
             if job.stage == "safety":
                 code = "safety_unavailable"
-                self.registry.record_event(release_id, code, {})
+                self._alert(code, release_id)
             elif isinstance(exc, GenerationTimeout):
                 code = "timeout"
             else:
@@ -217,6 +497,21 @@ class Engine:
         for stage, ms in job.timings.items():
             self.metrics.stage.labels(release_id, stage).observe(ms / 1000)
         self.metrics.requests.labels(release_id, code).inc()
+        counts = self._live_counts.setdefault(release_id, [0, 0])
+        counts[0] += 1
+        if code == "output_blocked":
+            counts[1] += 1
+            if counts[1] == 1 or counts[1] % 20 == 0:
+                self._alert(
+                    "live_block_rate",
+                    release_id,
+                    {"blocked": counts[1], "total": counts[0]},
+                )
+        if trial and release_id == trial.release.id:
+            trial.outcomes.append(code in {"generation_failed", "timeout"})
+            if "generate" in job.timings:
+                trial.generate_ms.append(job.timings["generate"])
+            self._decide(trial)
         if code == "ok":
             future.set_result(result)
         else:
