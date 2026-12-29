@@ -11,3 +11,4 @@
 - Single-worker image API with safety checks, Prometheus metrics and asynchronous alerts.
 - Paired quality evaluation, gated promotion, probation and automatic rollback.
 - Golden prompts, pinned release files, calibration commands and a demo runner for CUDA hosts.
+- Measured calibration and rollback demo results on an NVIDIA L4.

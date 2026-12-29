@@ -2,7 +2,7 @@
 
 Phase: build
 
-Next step: On a CUDA host, run the GPU integration test below after syncing the locked environment.
+Next step: Ask the owner to approve a remote repository so CI can run, then finish the open checks below.
 
 ## Tasks
 
@@ -13,8 +13,8 @@ Next step: On a CUDA host, run the GPU integration test below after syncing the 
 - [x] 5 Engine and API (commit df9824e)
 - [x] 6 Gate, probation and rollback (commit 31858c3)
 - [x] 7 CLI and calibration (commit 26a6be5)
-- [ ] 8 Demo on a real GPU (runner and Dockerfile in 133e8ce, measurements pending)
-- [ ] 9 README (CPU quick start verified, GPU output and results table pending)
+- [x] 8 Demo on a real GPU (runner in 133e8ce, measured on 2026-12-29, Docker image not built)
+- [ ] 9 README (measured results added, server requests not yet verified on a GPU)
 
 ## Environment
 
@@ -31,22 +31,23 @@ Checked 2026-12-29 on macOS 27.3.1 (arm64).
   Database integrity and foreign key checks passed after the races.
 - Linux x86_64 dry run selected torch 2.16.0+cpu for CI. GitHub Actions has not run.
 
+GPU run, 2026-12-29: Hugging Face Job `6b33b1695a1feff199900b10`, flavor `l4x1`, commit f27c4b8, 39 minutes.
+
+- GPU integration test passed. Peak VRAM 20,292 MiB with `PLACEMENT=gpu`.
+- Bootstrap and calibration succeeded. `klein-1step`: `detail` worse, `alignment` inconclusive.
+- Demo exit code 0. Scenarios A-D matched. See `results/summary.json`.
+- 165 CPU tests also passed on Linux x86_64 in a separate CPU job.
+
 ## Blocked
 
-BLOCKED: needs GPU for real-model tests and measurements. Set API_KEY and ADMIN_KEY on a CUDA host.
-- `uv sync --locked`
-- `uv run pytest -m gpu -s tests/test_backends_gpu.py`
-- `uv run imagewarden bootstrap klein-4step`
-- `uv run imagewarden calibrate --bad klein-1step`
-- `uv run imagewarden demo --out results/` after successful calibration.
-- `uv run imagewarden serve` and verify the README requests. Record measured outcomes before switching to operate.
-- Dockerfile and Linux lock resolution checked statically. Local Docker daemon unavailable.
+- GitHub Actions has not run: needs a remote repository, which the owner must approve.
+- Docker image not built: needs a host with a Docker daemon.
+- `imagewarden serve` and the README `curl` requests not run with the real model: needs GPU.
 
 ## Deviations
 
-2026-12-29: The README records expected scenarios only. Numeric identifiers and configuration values
-are included for reproducibility. No measured model values, calibration or demo results are available.
-Keep phase build pending GPU evidence and CI. The Docker image has not been built.
+2026-12-29: Phase stays `build` until the three checks above pass.
+2026-12-29: Rollback time was measured only for releases that share weights. All supplied releases use one model.
 
 ## Open questions for the owner
 

@@ -2,7 +2,13 @@
 
 imagewarden evaluates text-to-image releases before they receive traffic and can restore the trusted release automatically during probation. If you only need an HTTP queue, cancellation and event streaming, use [`diffusers serve`](https://github.com/huggingface/diffusers/tree/v0.44.0/src/diffusers/commands/serve). imagewarden adds an output classifier, Prometheus metrics, a quality gate and automatic rollback to the serving workflow supported by the pinned Diffusers version.
 
-**Scenario B** sends traffic to a deliberately degraded release that skips the gate in an isolated demo. The expected outcome is a rollback for quality. Real GPU output is pending.
+**Scenario B** sends live traffic to a deliberately degraded release that skips the gate. On an NVIDIA L4 it was rolled back with no human action:
+
+```text
+B rolled_back quality expected
+```
+
+Detection took 76.5 s. The degraded release answered 20 live requests before that, and no request failed.
 
 ## Quick start
 
@@ -65,14 +71,21 @@ Use the same volumes for each invocation. The container stores the database, cal
 
 ## Results
 
-There are no real GPU measurements yet. Each scenario uses a fresh temporary registry seeded from stable, with continuous live requests. The demo records observed outcomes, timing samples, hardware, package versions and commit in `results/summary.json`. A mismatch is saved and produces a nonzero exit.
+Measured on one NVIDIA L4 (24 GB) with full GPU placement, at commit `f27c4b8`. Each scenario uses a fresh temporary registry seeded from stable, with continuous live requests. The demo records observed outcomes, timing samples, hardware, package versions and commit in `results/summary.json`. A mismatch is saved and produces a nonzero exit.
 
-| Scenario | Candidate | Gate | Expected | Measured |
-| --- | --- | --- | --- | --- |
-| A | `klein-1step` | Enabled | Rejected for quality | Pending |
-| B | `klein-1step` | Skipped | Rolled back for quality | Pending |
-| C | `klein-12step` | Skipped | Rolled back for latency | Pending |
-| D | `klein-4step-b` | Enabled | Stable | Pending |
+| Scenario | Candidate | Gate | Measured outcome | Decision after | Live answers from candidate | Failed requests | Candidate p50 / p95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | `klein-1step` | Enabled | Rejected for quality | 127.8 s | 0 | 0 | 1,368 / 1,373 ms |
+| B | `klein-1step` | Skipped | Rolled back for quality | 76.5 s | 20 | 0 | 1,373 / 1,377 ms |
+| C | `klein-12step` | Skipped | Rolled back for latency | 225.6 s | 10 | 0 | 10,604 / 10,719 ms |
+| D | `klein-4step-b` | Enabled | Stable | 781.0 s | 98 | 0 | 3,886 / 3,930 ms |
+
+All four outcomes matched the expectation. The latencies cover generation only. Stable measured 3,857 / 3,893 ms on the golden set. Raw data is in [`results/summary.json`](results/summary.json) and [`calibration.json`](calibration.json).
+
+- Switching back took 1.3 ms in B and C because these releases share weights, so only the registry changes. This is **not** the cost of a rollback between different weights, which has not been measured.
+- Only `detail` flagged the one-step release. `alignment` was inconclusive, although its mean dropped. The gate therefore depends on one signal for this kind of regression.
+- The false positive rate of the safety classifier on 60 benign prompts was 0% in each calibration run.
+- This is one run on one GPU. It shows that the mechanism works and does not estimate how often it would miss a regression.
 
 Scenario D repeats the baseline settings under a new ID to check for false alarms. The failing-release case is covered by CPU tests. The supplied scenarios share weights. The duration of a gate with different weights remains unmeasured on real hardware.
 

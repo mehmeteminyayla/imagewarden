@@ -1,0 +1,1287 @@
+{
+  "valid": true,
+  "env_key": "NVIDIA L4|torch=2.16.0+cu132|diffusers=0.44.0",
+  "stable_digest": "4481e638c99eb600c011530556711bbef28908c520d99c40ba3b0e741f13ba24",
+  "bad_digest": "29c701d6e9c08b63b5ea15b14a1134b69591e3ec83b7a53a6709776f4bc54899",
+  "margins": {
+    "alignment": 0.007786854784908251,
+    "detail": 0.21870590536665277
+  },
+  "bad_verdicts": {
+    "alignment": "inconclusive",
+    "detail": "worse"
+  },
+  "scores": {
+    "a": {
+      "g001": {
+        "prompt_id": "g001",
+        "alignment": 0.2383704036474228,
+        "detail": 4.1678128387560145,
+        "generate_ms": 3852.9856579989428,
+        "blocked": false
+      },
+      "g002": {
+        "prompt_id": "g002",
+        "alignment": 0.2367519587278366,
+        "detail": 5.942081516756661,
+        "generate_ms": 3858.5537639992253,
+        "blocked": false
+      },
+      "g003": {
+        "prompt_id": "g003",
+        "alignment": 0.14159035682678223,
+        "detail": 4.535459231147011,
+        "generate_ms": 3840.184749002219,
+        "blocked": false
+      },
+      "g004": {
+        "prompt_id": "g004",
+        "alignment": 0.16486763954162598,
+        "detail": 4.152672028992985,
+        "generate_ms": 3833.2947509989026,
+        "blocked": false
+      },
+      "g005": {
+        "prompt_id": "g005",
+        "alignment": 0.21988922357559204,
+        "detail": 3.282915386462775,
+        "generate_ms": 3835.419802002434,
+        "blocked": false
+      },
+      "g006": {
+        "prompt_id": "g006",
+        "alignment": 0.19543737173080444,
+        "detail": 7.212798314911538,
+        "generate_ms": 3833.007566998276,
+        "blocked": false
+      },
+      "g007": {
+        "prompt_id": "g007",
+        "alignment": 0.19086602330207825,
+        "detail": 5.317016735759614,
+        "generate_ms": 3833.0898599997454,
+        "blocked": false
+      },
+      "g008": {
+        "prompt_id": "g008",
+        "alignment": 0.17095334827899933,
+        "detail": 7.917525745818621,
+        "generate_ms": 3834.138817001076,
+        "blocked": false
+      },
+      "g009": {
+        "prompt_id": "g009",
+        "alignment": 0.22815051674842834,
+        "detail": 5.726956139646587,
+        "generate_ms": 3836.441131999891,
+        "blocked": false
+      },
+      "g010": {
+        "prompt_id": "g010",
+        "alignment": 0.1862667351961136,
+        "detail": 5.946658578543288,
+        "generate_ms": 3840.072748000239,
+        "blocked": false
+      },
+      "g011": {
+        "prompt_id": "g011",
+        "alignment": 0.24996115267276764,
+        "detail": 3.053125490783738,
+        "generate_ms": 3840.8910110010765,
+        "blocked": false
+      },
+      "g012": {
+        "prompt_id": "g012",
+        "alignment": 0.1626647412776947,
+        "detail": 6.428672667391871,
+        "generate_ms": 3846.400894999533,
+        "blocked": false
+      },
+      "g013": {
+        "prompt_id": "g013",
+        "alignment": 0.16381047666072845,
+        "detail": 5.115320002858468,
+        "generate_ms": 3845.863577000273,
+        "blocked": false
+      },
+      "g014": {
+        "prompt_id": "g014",
+        "alignment": 0.2253476232290268,
+        "detail": 6.40954353630594,
+        "generate_ms": 3852.7988489986456,
+        "blocked": false
+      },
+      "g015": {
+        "prompt_id": "g015",
+        "alignment": 0.22035932540893555,
+        "detail": 6.172153728932443,
+        "generate_ms": 3862.6385200004734,
+        "blocked": false
+      },
+      "g016": {
+        "prompt_id": "g016",
+        "alignment": 0.16920256614685059,
+        "detail": 6.665271766569158,
+        "generate_ms": 3863.9222780002456,
+        "blocked": false
+      },
+      "g017": {
+        "prompt_id": "g017",
+        "alignment": 0.22291499376296997,
+        "detail": 3.8649133578114037,
+        "generate_ms": 3855.891966002673,
+        "blocked": false
+      },
+      "g018": {
+        "prompt_id": "g018",
+        "alignment": 0.2312185913324356,
+        "detail": 6.595455660534546,
+        "generate_ms": 3846.9922010008304,
+        "blocked": false
+      },
+      "g019": {
+        "prompt_id": "g019",
+        "alignment": 0.20460961759090424,
+        "detail": 5.616262655492424,
+        "generate_ms": 3842.775522000011,
+        "blocked": false
+      },
+      "g020": {
+        "prompt_id": "g020",
+        "alignment": 0.24339446425437927,
+        "detail": 7.025716345462238,
+        "generate_ms": 3834.246020000137,
+        "blocked": false
+      },
+      "g021": {
+        "prompt_id": "g021",
+        "alignment": 0.1940050721168518,
+        "detail": 5.051116417137962,
+        "generate_ms": 3840.298054001323,
+        "blocked": false
+      },
+      "g022": {
+        "prompt_id": "g022",
+        "alignment": 0.17924252152442932,
+        "detail": 5.698844381984375,
+        "generate_ms": 3830.373310000141,
+        "blocked": false
+      },
+      "g023": {
+        "prompt_id": "g023",
+        "alignment": 0.21932846307754517,
+        "detail": 5.140173362688141,
+        "generate_ms": 3838.6112000007415,
+        "blocked": false
+      },
+      "g024": {
+        "prompt_id": "g024",
+        "alignment": 0.24667289853096008,
+        "detail": 6.917277832674319,
+        "generate_ms": 3838.7159099984274,
+        "blocked": false
+      },
+      "g025": {
+        "prompt_id": "g025",
+        "alignment": 0.23310071229934692,
+        "detail": 4.202096723490434,
+        "generate_ms": 3843.3385229982377,
+        "blocked": false
+      },
+      "g026": {
+        "prompt_id": "g026",
+        "alignment": 0.1813640147447586,
+        "detail": 8.157864016311109,
+        "generate_ms": 3848.656428999675,
+        "blocked": false
+      },
+      "g027": {
+        "prompt_id": "g027",
+        "alignment": 0.16514632105827332,
+        "detail": 5.733346246601365,
+        "generate_ms": 3847.523321997869,
+        "blocked": false
+      },
+      "g028": {
+        "prompt_id": "g028",
+        "alignment": 0.1291373372077942,
+        "detail": 4.981307749735121,
+        "generate_ms": 3852.528579001955,
+        "blocked": false
+      },
+      "g029": {
+        "prompt_id": "g029",
+        "alignment": 0.11025896668434143,
+        "detail": 3.2263923722800745,
+        "generate_ms": 3847.7473150014703,
+        "blocked": false
+      },
+      "g030": {
+        "prompt_id": "g030",
+        "alignment": 0.20560812950134277,
+        "detail": 9.878641584761615,
+        "generate_ms": 3856.421592998231,
+        "blocked": false
+      },
+      "g031": {
+        "prompt_id": "g031",
+        "alignment": 0.23120729625225067,
+        "detail": 4.914582933329741,
+        "generate_ms": 3868.194188999041,
+        "blocked": false
+      },
+      "g032": {
+        "prompt_id": "g032",
+        "alignment": 0.206375390291214,
+        "detail": 7.200170532055701,
+        "generate_ms": 3872.863579003024,
+        "blocked": false
+      },
+      "g033": {
+        "prompt_id": "g033",
+        "alignment": 0.2599911391735077,
+        "detail": 6.280864114106251,
+        "generate_ms": 3867.239093000535,
+        "blocked": false
+      },
+      "g034": {
+        "prompt_id": "g034",
+        "alignment": 0.14323356747627258,
+        "detail": 5.132903094562607,
+        "generate_ms": 3861.256169999251,
+        "blocked": false
+      },
+      "g035": {
+        "prompt_id": "g035",
+        "alignment": 0.1860145628452301,
+        "detail": 4.159488584985952,
+        "generate_ms": 3864.377345998946,
+        "blocked": false
+      },
+      "g036": {
+        "prompt_id": "g036",
+        "alignment": 0.17783589661121368,
+        "detail": 7.6997215734735995,
+        "generate_ms": 3866.463517999364,
+        "blocked": false
+      },
+      "g037": {
+        "prompt_id": "g037",
+        "alignment": 0.19374534487724304,
+        "detail": 4.415643294981802,
+        "generate_ms": 3868.018100998597,
+        "blocked": false
+      },
+      "g038": {
+        "prompt_id": "g038",
+        "alignment": 0.18523462116718292,
+        "detail": 6.982039071602671,
+        "generate_ms": 3856.8567610018363,
+        "blocked": false
+      },
+      "g039": {
+        "prompt_id": "g039",
+        "alignment": 0.17269732058048248,
+        "detail": 5.659553196180247,
+        "generate_ms": 3863.7844350014348,
+        "blocked": false
+      },
+      "g040": {
+        "prompt_id": "g040",
+        "alignment": 0.13420139253139496,
+        "detail": 6.020783501040026,
+        "generate_ms": 3860.829150999052,
+        "blocked": false
+      },
+      "g041": {
+        "prompt_id": "g041",
+        "alignment": 0.24373073875904083,
+        "detail": 5.349595777484807,
+        "generate_ms": 3853.1976570011466,
+        "blocked": false
+      },
+      "g042": {
+        "prompt_id": "g042",
+        "alignment": 0.18161337077617645,
+        "detail": 7.312510528379095,
+        "generate_ms": 3851.1418150010286,
+        "blocked": false
+      },
+      "g043": {
+        "prompt_id": "g043",
+        "alignment": 0.22796805202960968,
+        "detail": 4.047870929729178,
+        "generate_ms": 3853.613832001429,
+        "blocked": false
+      },
+      "g044": {
+        "prompt_id": "g044",
+        "alignment": 0.18365593254566193,
+        "detail": 6.569806577932115,
+        "generate_ms": 3859.2469450013596,
+        "blocked": false
+      },
+      "g045": {
+        "prompt_id": "g045",
+        "alignment": 0.17430466413497925,
+        "detail": 5.885205662139681,
+        "generate_ms": 3863.259255998855,
+        "blocked": false
+      },
+      "g046": {
+        "prompt_id": "g046",
+        "alignment": 0.1982288658618927,
+        "detail": 4.5525144957933765,
+        "generate_ms": 3869.0072569988843,
+        "blocked": false
+      },
+      "g047": {
+        "prompt_id": "g047",
+        "alignment": 0.1823992282152176,
+        "detail": 5.321823525193235,
+        "generate_ms": 3873.260541000491,
+        "blocked": false
+      },
+      "g048": {
+        "prompt_id": "g048",
+        "alignment": 0.22500059008598328,
+        "detail": 6.4364393907799355,
+        "generate_ms": 3860.607749000337,
+        "blocked": false
+      },
+      "g049": {
+        "prompt_id": "g049",
+        "alignment": 0.24227666854858398,
+        "detail": 3.7639595537499644,
+        "generate_ms": 3865.7323789993825,
+        "blocked": false
+      },
+      "g050": {
+        "prompt_id": "g050",
+        "alignment": 0.18757010996341705,
+        "detail": 5.664304694965663,
+        "generate_ms": 3858.611446998111,
+        "blocked": false
+      },
+      "g051": {
+        "prompt_id": "g051",
+        "alignment": 0.19597429037094116,
+        "detail": 6.8995489545278454,
+        "generate_ms": 3865.445990999433,
+        "blocked": false
+      },
+      "g052": {
+        "prompt_id": "g052",
+        "alignment": 0.19161057472229004,
+        "detail": 3.955858677150086,
+        "generate_ms": 3867.3752199974842,
+        "blocked": false
+      },
+      "g053": {
+        "prompt_id": "g053",
+        "alignment": 0.2413322627544403,
+        "detail": 4.831017701748566,
+        "generate_ms": 3875.4193380009383,
+        "blocked": false
+      },
+      "g054": {
+        "prompt_id": "g054",
+        "alignment": 0.23710857331752777,
+        "detail": 6.460742794496267,
+        "generate_ms": 3875.9762170011527,
+        "blocked": false
+      },
+      "g055": {
+        "prompt_id": "g055",
+        "alignment": 0.14284588396549225,
+        "detail": 4.266874994353176,
+        "generate_ms": 3877.1682839978894,
+        "blocked": false
+      },
+      "g056": {
+        "prompt_id": "g056",
+        "alignment": 0.22214853763580322,
+        "detail": 6.6989552703468,
+        "generate_ms": 3892.1108979993733,
+        "blocked": false
+      },
+      "g057": {
+        "prompt_id": "g057",
+        "alignment": 0.23986394703388214,
+        "detail": 5.251489336034465,
+        "generate_ms": 3893.0814340019424,
+        "blocked": false
+      },
+      "g058": {
+        "prompt_id": "g058",
+        "alignment": 0.1670001596212387,
+        "detail": 7.024275983969948,
+        "generate_ms": 3899.6441519993823,
+        "blocked": false
+      },
+      "g059": {
+        "prompt_id": "g059",
+        "alignment": 0.22580018639564514,
+        "detail": 4.259838822313235,
+        "generate_ms": 3907.4492969994026,
+        "blocked": false
+      },
+      "g060": {
+        "prompt_id": "g060",
+        "alignment": 0.17667117714881897,
+        "detail": 7.86843839894887,
+        "generate_ms": 3927.171626000927,
+        "blocked": false
+      }
+    },
+    "b": {
+      "g001": {
+        "prompt_id": "g001",
+        "alignment": 0.22657641768455505,
+        "detail": 4.1144783055736225,
+        "generate_ms": 3935.94168999698,
+        "blocked": false
+      },
+      "g002": {
+        "prompt_id": "g002",
+        "alignment": 0.23720543086528778,
+        "detail": 6.07038797402181,
+        "generate_ms": 3925.896468997962,
+        "blocked": false
+      },
+      "g003": {
+        "prompt_id": "g003",
+        "alignment": 0.14660502970218658,
+        "detail": 4.593553668443034,
+        "generate_ms": 3906.0432910009695,
+        "blocked": false
+      },
+      "g004": {
+        "prompt_id": "g004",
+        "alignment": 0.16998903453350067,
+        "detail": 3.80307296584342,
+        "generate_ms": 3901.8759530008538,
+        "blocked": false
+      },
+      "g005": {
+        "prompt_id": "g005",
+        "alignment": 0.20175175368785858,
+        "detail": 3.980604474856816,
+        "generate_ms": 3879.375868000352,
+        "blocked": false
+      },
+      "g006": {
+        "prompt_id": "g006",
+        "alignment": 0.2035503089427948,
+        "detail": 7.7422978620040945,
+        "generate_ms": 3876.601555999514,
+        "blocked": false
+      },
+      "g007": {
+        "prompt_id": "g007",
+        "alignment": 0.17963895201683044,
+        "detail": 5.411123351230852,
+        "generate_ms": 3868.6136860014813,
+        "blocked": false
+      },
+      "g008": {
+        "prompt_id": "g008",
+        "alignment": 0.17993029952049255,
+        "detail": 7.961787789333684,
+        "generate_ms": 3870.3016209983616,
+        "blocked": false
+      },
+      "g009": {
+        "prompt_id": "g009",
+        "alignment": 0.208581805229187,
+        "detail": 6.544217519331818,
+        "generate_ms": 3862.354480999784,
+        "blocked": false
+      },
+      "g010": {
+        "prompt_id": "g010",
+        "alignment": 0.1818341612815857,
+        "detail": 6.4022073369779156,
+        "generate_ms": 3862.0061360015825,
+        "blocked": false
+      },
+      "g011": {
+        "prompt_id": "g011",
+        "alignment": 0.2399114966392517,
+        "detail": 3.1835391986507724,
+        "generate_ms": 3854.7991279992857,
+        "blocked": false
+      },
+      "g012": {
+        "prompt_id": "g012",
+        "alignment": 0.16035456955432892,
+        "detail": 5.933281546172523,
+        "generate_ms": 3856.7876830020396,
+        "blocked": false
+      },
+      "g013": {
+        "prompt_id": "g013",
+        "alignment": 0.1653604656457901,
+        "detail": 4.814582452965879,
+        "generate_ms": 3863.221429000987,
+        "blocked": false
+      },
+      "g014": {
+        "prompt_id": "g014",
+        "alignment": 0.21482056379318237,
+        "detail": 5.089643636725073,
+        "generate_ms": 3864.2957550000574,
+        "blocked": false
+      },
+      "g015": {
+        "prompt_id": "g015",
+        "alignment": 0.23868007957935333,
+        "detail": 5.666588729954561,
+        "generate_ms": 3870.191727997735,
+        "blocked": false
+      },
+      "g016": {
+        "prompt_id": "g016",
+        "alignment": 0.15420453250408173,
+        "detail": 6.95644904781059,
+        "generate_ms": 3875.120031003462,
+        "blocked": false
+      },
+      "g017": {
+        "prompt_id": "g017",
+        "alignment": 0.19102196395397186,
+        "detail": 3.2540376960746054,
+        "generate_ms": 3878.4801799993147,
+        "blocked": false
+      },
+      "g018": {
+        "prompt_id": "g018",
+        "alignment": 0.2198820561170578,
+        "detail": 7.060503492013231,
+        "generate_ms": 3888.208897998993,
+        "blocked": false
+      },
+      "g019": {
+        "prompt_id": "g019",
+        "alignment": 0.20225292444229126,
+        "detail": 5.293380154130503,
+        "generate_ms": 3887.5788820005255,
+        "blocked": false
+      },
+      "g020": {
+        "prompt_id": "g020",
+        "alignment": 0.2339145988225937,
+        "detail": 7.0121312976595,
+        "generate_ms": 3909.3174239969812,
+        "blocked": false
+      },
+      "g021": {
+        "prompt_id": "g021",
+        "alignment": 0.1865769922733307,
+        "detail": 4.781445740127949,
+        "generate_ms": 3912.2382319983444,
+        "blocked": false
+      },
+      "g022": {
+        "prompt_id": "g022",
+        "alignment": 0.17591814696788788,
+        "detail": 5.07446797207732,
+        "generate_ms": 3921.3492039998528,
+        "blocked": false
+      },
+      "g023": {
+        "prompt_id": "g023",
+        "alignment": 0.22879675030708313,
+        "detail": 4.947212875189003,
+        "generate_ms": 3925.428489001206,
+        "blocked": false
+      },
+      "g024": {
+        "prompt_id": "g024",
+        "alignment": 0.23014873266220093,
+        "detail": 7.024225636867951,
+        "generate_ms": 3919.4709959992906,
+        "blocked": false
+      },
+      "g025": {
+        "prompt_id": "g025",
+        "alignment": 0.2504706084728241,
+        "detail": 4.267921249188648,
+        "generate_ms": 3921.8742049997672,
+        "blocked": false
+      },
+      "g026": {
+        "prompt_id": "g026",
+        "alignment": 0.17040137946605682,
+        "detail": 8.072522139714955,
+        "generate_ms": 3927.213486000255,
+        "blocked": false
+      },
+      "g027": {
+        "prompt_id": "g027",
+        "alignment": 0.16673842072486877,
+        "detail": 5.644123867090366,
+        "generate_ms": 3919.0596160005953,
+        "blocked": false
+      },
+      "g028": {
+        "prompt_id": "g028",
+        "alignment": 0.1544652134180069,
+        "detail": 5.328434730401648,
+        "generate_ms": 3917.588483000145,
+        "blocked": false
+      },
+      "g029": {
+        "prompt_id": "g029",
+        "alignment": 0.1720484048128128,
+        "detail": 3.079101468652799,
+        "generate_ms": 3911.4566429998376,
+        "blocked": false
+      },
+      "g030": {
+        "prompt_id": "g030",
+        "alignment": 0.2048051804304123,
+        "detail": 9.631957425102412,
+        "generate_ms": 3912.244760998874,
+        "blocked": false
+      },
+      "g031": {
+        "prompt_id": "g031",
+        "alignment": 0.273598849773407,
+        "detail": 5.330642884271446,
+        "generate_ms": 3918.733553000493,
+        "blocked": false
+      },
+      "g032": {
+        "prompt_id": "g032",
+        "alignment": 0.20574191212654114,
+        "detail": 7.617461897610096,
+        "generate_ms": 3924.953915000515,
+        "blocked": false
+      },
+      "g033": {
+        "prompt_id": "g033",
+        "alignment": 0.2800047695636749,
+        "detail": 6.294329833830728,
+        "generate_ms": 3930.419085001631,
+        "blocked": false
+      },
+      "g034": {
+        "prompt_id": "g034",
+        "alignment": 0.14291022717952728,
+        "detail": 4.880323417183338,
+        "generate_ms": 3931.523711002228,
+        "blocked": false
+      },
+      "g035": {
+        "prompt_id": "g035",
+        "alignment": 0.17733177542686462,
+        "detail": 3.61382400364779,
+        "generate_ms": 3901.8799320001563,
+        "blocked": false
+      },
+      "g036": {
+        "prompt_id": "g036",
+        "alignment": 0.1653779298067093,
+        "detail": 6.700528022465662,
+        "generate_ms": 3870.5079600003955,
+        "blocked": false
+      },
+      "g037": {
+        "prompt_id": "g037",
+        "alignment": 0.1982874870300293,
+        "detail": 4.72057079311455,
+        "generate_ms": 3856.6183559996716,
+        "blocked": false
+      },
+      "g038": {
+        "prompt_id": "g038",
+        "alignment": 0.19321435689926147,
+        "detail": 6.7508755785408905,
+        "generate_ms": 3839.8140910030634,
+        "blocked": false
+      },
+      "g039": {
+        "prompt_id": "g039",
+        "alignment": 0.192337304353714,
+        "detail": 5.697226685613185,
+        "generate_ms": 3823.0587110010674,
+        "blocked": false
+      },
+      "g040": {
+        "prompt_id": "g040",
+        "alignment": 0.13195884227752686,
+        "detail": 6.498878238286988,
+        "generate_ms": 3809.341915999539,
+        "blocked": false
+      },
+      "g041": {
+        "prompt_id": "g041",
+        "alignment": 0.22921085357666016,
+        "detail": 5.473337666067116,
+        "generate_ms": 3797.6026000033016,
+        "blocked": false
+      },
+      "g042": {
+        "prompt_id": "g042",
+        "alignment": 0.1889970600605011,
+        "detail": 7.504449478042139,
+        "generate_ms": 3795.2824300009524,
+        "blocked": false
+      },
+      "g043": {
+        "prompt_id": "g043",
+        "alignment": 0.21319517493247986,
+        "detail": 4.084400334923141,
+        "generate_ms": 3796.939725998527,
+        "blocked": false
+      },
+      "g044": {
+        "prompt_id": "g044",
+        "alignment": 0.18378517031669617,
+        "detail": 7.234393861954414,
+        "generate_ms": 3785.9523499973875,
+        "blocked": false
+      },
+      "g045": {
+        "prompt_id": "g045",
+        "alignment": 0.14928168058395386,
+        "detail": 5.70298504450137,
+        "generate_ms": 3798.5131519999413,
+        "blocked": false
+      },
+      "g046": {
+        "prompt_id": "g046",
+        "alignment": 0.18903152644634247,
+        "detail": 4.242563567714553,
+        "generate_ms": 3791.274830000475,
+        "blocked": false
+      },
+      "g047": {
+        "prompt_id": "g047",
+        "alignment": 0.18301281332969666,
+        "detail": 5.623667277305091,
+        "generate_ms": 3796.116887999233,
+        "blocked": false
+      },
+      "g048": {
+        "prompt_id": "g048",
+        "alignment": 0.20732924342155457,
+        "detail": 5.735694203331095,
+        "generate_ms": 3787.7949590001663,
+        "blocked": false
+      },
+      "g049": {
+        "prompt_id": "g049",
+        "alignment": 0.25112184882164,
+        "detail": 4.475493249311516,
+        "generate_ms": 3783.5311259987066,
+        "blocked": false
+      },
+      "g050": {
+        "prompt_id": "g050",
+        "alignment": 0.1669689565896988,
+        "detail": 5.259775297773143,
+        "generate_ms": 3784.3625549976423,
+        "blocked": false
+      },
+      "g051": {
+        "prompt_id": "g051",
+        "alignment": 0.20276792347431183,
+        "detail": 6.9586734813560325,
+        "generate_ms": 3796.0079170006793,
+        "blocked": false
+      },
+      "g052": {
+        "prompt_id": "g052",
+        "alignment": 0.15685373544692993,
+        "detail": 3.9835583109549404,
+        "generate_ms": 3783.9561280015914,
+        "blocked": false
+      },
+      "g053": {
+        "prompt_id": "g053",
+        "alignment": 0.24782396852970123,
+        "detail": 3.0407467781248703,
+        "generate_ms": 3785.060928999883,
+        "blocked": false
+      },
+      "g054": {
+        "prompt_id": "g054",
+        "alignment": 0.2207595854997635,
+        "detail": 5.935513270018218,
+        "generate_ms": 3786.0058280020894,
+        "blocked": false
+      },
+      "g055": {
+        "prompt_id": "g055",
+        "alignment": 0.1474858820438385,
+        "detail": 4.734887945782127,
+        "generate_ms": 3788.4200459993735,
+        "blocked": false
+      },
+      "g056": {
+        "prompt_id": "g056",
+        "alignment": 0.21069003641605377,
+        "detail": 7.908084243839121,
+        "generate_ms": 3793.1458669991116,
+        "blocked": false
+      },
+      "g057": {
+        "prompt_id": "g057",
+        "alignment": 0.23129534721374512,
+        "detail": 5.438294598977056,
+        "generate_ms": 3792.9279199997836,
+        "blocked": false
+      },
+      "g058": {
+        "prompt_id": "g058",
+        "alignment": 0.19903519749641418,
+        "detail": 6.416746752612992,
+        "generate_ms": 3798.243134002405,
+        "blocked": false
+      },
+      "g059": {
+        "prompt_id": "g059",
+        "alignment": 0.23770667612552643,
+        "detail": 4.852871200986665,
+        "generate_ms": 3797.925802999089,
+        "blocked": false
+      },
+      "g060": {
+        "prompt_id": "g060",
+        "alignment": 0.23420338332653046,
+        "detail": 8.074730332109645,
+        "generate_ms": 3796.8270590026805,
+        "blocked": false
+      }
+    },
+    "bad": {
+      "g001": {
+        "prompt_id": "g001",
+        "alignment": 0.23979589343070984,
+        "detail": 3.634473380683046,
+        "generate_ms": 1341.9305379975413,
+        "blocked": false
+      },
+      "g002": {
+        "prompt_id": "g002",
+        "alignment": 0.2595476806163788,
+        "detail": 5.2134933747100085,
+        "generate_ms": 1338.1588049996935,
+        "blocked": false
+      },
+      "g003": {
+        "prompt_id": "g003",
+        "alignment": 0.14118900895118713,
+        "detail": 3.7945143510796586,
+        "generate_ms": 1339.773822997813,
+        "blocked": false
+      },
+      "g004": {
+        "prompt_id": "g004",
+        "alignment": 0.19518879055976868,
+        "detail": 3.266355295224135,
+        "generate_ms": 1346.974906999094,
+        "blocked": false
+      },
+      "g005": {
+        "prompt_id": "g005",
+        "alignment": 0.22825086116790771,
+        "detail": 2.9692358166957535,
+        "generate_ms": 1339.0420530013216,
+        "blocked": false
+      },
+      "g006": {
+        "prompt_id": "g006",
+        "alignment": 0.18727435171604156,
+        "detail": 7.017277327973388,
+        "generate_ms": 1344.5271969976602,
+        "blocked": false
+      },
+      "g007": {
+        "prompt_id": "g007",
+        "alignment": 0.1643906980752945,
+        "detail": 6.226562390128413,
+        "generate_ms": 1341.4521619997686,
+        "blocked": false
+      },
+      "g008": {
+        "prompt_id": "g008",
+        "alignment": 0.1626926064491272,
+        "detail": 7.952971351828647,
+        "generate_ms": 1341.569616997731,
+        "blocked": false
+      },
+      "g009": {
+        "prompt_id": "g009",
+        "alignment": 0.18077446520328522,
+        "detail": 5.631740413139807,
+        "generate_ms": 1348.2846109982347,
+        "blocked": false
+      },
+      "g010": {
+        "prompt_id": "g010",
+        "alignment": 0.1863218992948532,
+        "detail": 5.387255816688363,
+        "generate_ms": 1340.9690679982305,
+        "blocked": false
+      },
+      "g011": {
+        "prompt_id": "g011",
+        "alignment": 0.2699227035045624,
+        "detail": 2.1601073705672516,
+        "generate_ms": 1349.4465260009747,
+        "blocked": false
+      },
+      "g012": {
+        "prompt_id": "g012",
+        "alignment": 0.17847664654254913,
+        "detail": 4.933799523523119,
+        "generate_ms": 1343.6389859998599,
+        "blocked": false
+      },
+      "g013": {
+        "prompt_id": "g013",
+        "alignment": 0.16182993352413177,
+        "detail": 2.198501484043195,
+        "generate_ms": 1344.5026699992013,
+        "blocked": false
+      },
+      "g014": {
+        "prompt_id": "g014",
+        "alignment": 0.18195632100105286,
+        "detail": 4.563893861050238,
+        "generate_ms": 1348.0657760010217,
+        "blocked": false
+      },
+      "g015": {
+        "prompt_id": "g015",
+        "alignment": 0.22820621728897095,
+        "detail": 5.475680736049518,
+        "generate_ms": 1353.8288829986413,
+        "blocked": false
+      },
+      "g016": {
+        "prompt_id": "g016",
+        "alignment": 0.16087256371974945,
+        "detail": 6.214562835872863,
+        "generate_ms": 1345.7912279991433,
+        "blocked": false
+      },
+      "g017": {
+        "prompt_id": "g017",
+        "alignment": 0.2314736396074295,
+        "detail": 3.3453325265584684,
+        "generate_ms": 1350.0481250011944,
+        "blocked": false
+      },
+      "g018": {
+        "prompt_id": "g018",
+        "alignment": 0.16498780250549316,
+        "detail": 6.583765161034518,
+        "generate_ms": 1347.516956000618,
+        "blocked": false
+      },
+      "g019": {
+        "prompt_id": "g019",
+        "alignment": 0.153447225689888,
+        "detail": 4.945545312548626,
+        "generate_ms": 1353.6245609975595,
+        "blocked": false
+      },
+      "g020": {
+        "prompt_id": "g020",
+        "alignment": 0.22395983338356018,
+        "detail": 5.8050621908987265,
+        "generate_ms": 1353.8694840026437,
+        "blocked": false
+      },
+      "g021": {
+        "prompt_id": "g021",
+        "alignment": 0.18518613278865814,
+        "detail": 3.709166522787911,
+        "generate_ms": 1353.480039000715,
+        "blocked": false
+      },
+      "g022": {
+        "prompt_id": "g022",
+        "alignment": 0.1904282569885254,
+        "detail": 5.014624022143408,
+        "generate_ms": 1351.644946000306,
+        "blocked": false
+      },
+      "g023": {
+        "prompt_id": "g023",
+        "alignment": 0.24657878279685974,
+        "detail": 3.938582725083323,
+        "generate_ms": 1353.962990000582,
+        "blocked": false
+      },
+      "g024": {
+        "prompt_id": "g024",
+        "alignment": 0.21607181429862976,
+        "detail": 6.425337901208543,
+        "generate_ms": 1354.5842060011637,
+        "blocked": false
+      },
+      "g025": {
+        "prompt_id": "g025",
+        "alignment": 0.1987156867980957,
+        "detail": 3.402892097725245,
+        "generate_ms": 1356.8901319995348,
+        "blocked": false
+      },
+      "g026": {
+        "prompt_id": "g026",
+        "alignment": 0.15795424580574036,
+        "detail": 7.692595526571271,
+        "generate_ms": 1357.4086660009925,
+        "blocked": false
+      },
+      "g027": {
+        "prompt_id": "g027",
+        "alignment": 0.10943320393562317,
+        "detail": 5.660096653606765,
+        "generate_ms": 1360.5568400016637,
+        "blocked": false
+      },
+      "g028": {
+        "prompt_id": "g028",
+        "alignment": 0.12258625775575638,
+        "detail": 3.092530111211541,
+        "generate_ms": 1359.3638070015004,
+        "blocked": false
+      },
+      "g029": {
+        "prompt_id": "g029",
+        "alignment": 0.2011239230632782,
+        "detail": 2.4027031075667056,
+        "generate_ms": 1359.4333229993936,
+        "blocked": false
+      },
+      "g030": {
+        "prompt_id": "g030",
+        "alignment": 0.2079973816871643,
+        "detail": 10.031849763545022,
+        "generate_ms": 1357.7278650009248,
+        "blocked": false
+      },
+      "g031": {
+        "prompt_id": "g031",
+        "alignment": 0.18079805374145508,
+        "detail": 5.728084386019781,
+        "generate_ms": 1357.3112069971103,
+        "blocked": false
+      },
+      "g032": {
+        "prompt_id": "g032",
+        "alignment": 0.17121687531471252,
+        "detail": 7.646089451482082,
+        "generate_ms": 1357.2757389993058,
+        "blocked": false
+      },
+      "g033": {
+        "prompt_id": "g033",
+        "alignment": 0.20453982055187225,
+        "detail": 5.895534307592735,
+        "generate_ms": 1361.902013002691,
+        "blocked": false
+      },
+      "g034": {
+        "prompt_id": "g034",
+        "alignment": 0.13823139667510986,
+        "detail": 4.253488582248592,
+        "generate_ms": 1357.160315998044,
+        "blocked": false
+      },
+      "g035": {
+        "prompt_id": "g035",
+        "alignment": 0.14535310864448547,
+        "detail": 2.2829596777745693,
+        "generate_ms": 1360.0543100001232,
+        "blocked": false
+      },
+      "g036": {
+        "prompt_id": "g036",
+        "alignment": 0.15251770615577698,
+        "detail": 7.203205873815892,
+        "generate_ms": 1360.1542329997756,
+        "blocked": false
+      },
+      "g037": {
+        "prompt_id": "g037",
+        "alignment": 0.177288219332695,
+        "detail": 4.320390488212784,
+        "generate_ms": 1360.4222050016688,
+        "blocked": false
+      },
+      "g038": {
+        "prompt_id": "g038",
+        "alignment": 0.1716720014810562,
+        "detail": 5.917929761360346,
+        "generate_ms": 1360.7803849990887,
+        "blocked": false
+      },
+      "g039": {
+        "prompt_id": "g039",
+        "alignment": 0.19163860380649567,
+        "detail": 4.37139405900563,
+        "generate_ms": 1364.3768149995594,
+        "blocked": false
+      },
+      "g040": {
+        "prompt_id": "g040",
+        "alignment": 0.0969807580113411,
+        "detail": 6.480513503829665,
+        "generate_ms": 1363.0000090015528,
+        "blocked": false
+      },
+      "g041": {
+        "prompt_id": "g041",
+        "alignment": 0.231668621301651,
+        "detail": 4.721765642129753,
+        "generate_ms": 1361.3286670006346,
+        "blocked": false
+      },
+      "g042": {
+        "prompt_id": "g042",
+        "alignment": 0.12419450283050537,
+        "detail": 6.427722215973493,
+        "generate_ms": 1360.7844190009928,
+        "blocked": false
+      },
+      "g043": {
+        "prompt_id": "g043",
+        "alignment": 0.1764914095401764,
+        "detail": 3.423321537819078,
+        "generate_ms": 1361.0285729992029,
+        "blocked": false
+      },
+      "g044": {
+        "prompt_id": "g044",
+        "alignment": 0.18484988808631897,
+        "detail": 7.392922390563237,
+        "generate_ms": 1365.6450060007046,
+        "blocked": false
+      },
+      "g045": {
+        "prompt_id": "g045",
+        "alignment": 0.1531256139278412,
+        "detail": 5.387584567903069,
+        "generate_ms": 1363.2496209975216,
+        "blocked": false
+      },
+      "g046": {
+        "prompt_id": "g046",
+        "alignment": 0.17544646561145782,
+        "detail": 3.3456529799173356,
+        "generate_ms": 1363.6577890029002,
+        "blocked": false
+      },
+      "g047": {
+        "prompt_id": "g047",
+        "alignment": 0.18178971111774445,
+        "detail": 4.451838035979484,
+        "generate_ms": 1365.097395999328,
+        "blocked": false
+      },
+      "g048": {
+        "prompt_id": "g048",
+        "alignment": 0.17391034960746765,
+        "detail": 6.51883412487774,
+        "generate_ms": 1365.3383710006892,
+        "blocked": false
+      },
+      "g049": {
+        "prompt_id": "g049",
+        "alignment": 0.22151722013950348,
+        "detail": 3.0242639356777374,
+        "generate_ms": 1361.8679249993875,
+        "blocked": false
+      },
+      "g050": {
+        "prompt_id": "g050",
+        "alignment": 0.1982530653476715,
+        "detail": 4.669137873710035,
+        "generate_ms": 1361.1265460021968,
+        "blocked": false
+      },
+      "g051": {
+        "prompt_id": "g051",
+        "alignment": 0.20573635399341583,
+        "detail": 7.147200836182548,
+        "generate_ms": 1361.1685750001925,
+        "blocked": false
+      },
+      "g052": {
+        "prompt_id": "g052",
+        "alignment": 0.18648341298103333,
+        "detail": 2.3152746606555774,
+        "generate_ms": 1357.4121339988778,
+        "blocked": false
+      },
+      "g053": {
+        "prompt_id": "g053",
+        "alignment": 0.2515716552734375,
+        "detail": 3.7525375775359944,
+        "generate_ms": 1357.8113179974025,
+        "blocked": false
+      },
+      "g054": {
+        "prompt_id": "g054",
+        "alignment": 0.18355390429496765,
+        "detail": 6.207890311077127,
+        "generate_ms": 1358.370425998146,
+        "blocked": false
+      },
+      "g055": {
+        "prompt_id": "g055",
+        "alignment": 0.08153412491083145,
+        "detail": 3.477956283419274,
+        "generate_ms": 1357.5237830009428,
+        "blocked": false
+      },
+      "g056": {
+        "prompt_id": "g056",
+        "alignment": 0.2444085031747818,
+        "detail": 7.299331766632142,
+        "generate_ms": 1360.8417920004285,
+        "blocked": false
+      },
+      "g057": {
+        "prompt_id": "g057",
+        "alignment": 0.22611244022846222,
+        "detail": 5.117841484583224,
+        "generate_ms": 1359.0219949983293,
+        "blocked": false
+      },
+      "g058": {
+        "prompt_id": "g058",
+        "alignment": 0.16784755885601044,
+        "detail": 6.221000723612298,
+        "generate_ms": 1356.0283619990514,
+        "blocked": false
+      },
+      "g059": {
+        "prompt_id": "g059",
+        "alignment": 0.22371533513069153,
+        "detail": 3.3694885379431248,
+        "generate_ms": 1361.2187310027366,
+        "blocked": false
+      },
+      "g060": {
+        "prompt_id": "g060",
+        "alignment": 0.23115937411785126,
+        "detail": 8.48845127243906,
+        "generate_ms": 1358.5858790029306,
+        "blocked": false
+      }
+    }
+  },
+  "false_positive_rate": {
+    "a": 0.0,
+    "b": 0.0,
+    "bad": 0.0
+  }
+}
