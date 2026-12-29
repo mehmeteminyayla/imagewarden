@@ -87,3 +87,15 @@ def test_arbitrary_classifier_error_fails_closed(engine, monkeypatch, caplog):
     assert "private prompt" not in caplog.text
     assert engine.registry.events()[0]["kind"] == "safety_unavailable"
     assert engine.registry.states() == {"base": "stable"}
+
+
+def test_event_write_failure_still_resolves_classifier_failure(engine, monkeypatch):
+    import sqlite3
+
+    def broken(*args):
+        raise sqlite3.OperationalError("database full")
+
+    monkeypatch.setattr(engine.registry, "record_event", broken)
+    engine.classifier.fail = True
+    with pytest.raises(JobError, match="safety_unavailable"):
+        engine.submit("private", 1).result(1)

@@ -284,3 +284,18 @@ def test_same_weights_gate_interleaves_live_requests(tmp_path, monkeypatch):
             ("trial", "vase 1"),
             ("base", "live"),
         ]
+
+
+def test_unavailable_classifier_cannot_strand_requests_during_batch_gate(
+    tmp_path, monkeypatch
+):
+    with service(tmp_path, revision="b" * 40) as engine:
+        engine.classifier.fail = True
+        with pause_probe(engine, monkeypatch, 0) as entered:
+            engine.promote("trial", skip_gate=False)
+            assert entered.wait(5)
+            waiting = engine.submit("live", 1)
+        with pytest.raises(JobError, match="safety_unavailable"):
+            waiting.result(1)
+        assert engine.registry.states()["trial"] == "gating"
+        assert engine.rollback() == "trial"

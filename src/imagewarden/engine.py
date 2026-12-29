@@ -6,6 +6,7 @@ import io
 import logging
 import math
 import secrets
+import sqlite3
 import threading
 import time
 from collections import deque
@@ -236,7 +237,10 @@ class Engine:
         return request.result()
 
     def _alert(self, kind, release_id, details=None):
-        self.registry.record_event(release_id, kind, details or {})
+        try:
+            self.registry.record_event(release_id, kind, details or {})
+        except sqlite3.Error:
+            log.error("Event persistence failed for %s", kind)
         self.alerts.send(kind, release_id, details=details)
 
     def _run(self):
@@ -267,7 +271,12 @@ class Engine:
                     return
                 kind, trial, payload = work
                 if kind == "live":
-                    self._live(*payload, trial)
+                    try:
+                        self._live(*payload, trial)
+                    finally:
+                        future = payload[2]
+                        if not future.done():
+                            future.set_exception(JobError("generation_failed"))
                 elif kind == "manual":
                     self._finish(trial, "manual")
                 elif kind == "prepare":
@@ -282,9 +291,9 @@ class Engine:
                 if self._manual:
                     self._manual.set_exception(InvalidTransition("Worker stopped"))
                 while self._queue:
-                    self._queue.popleft()[2].set_exception(
-                        JobError("generation_failed")
-                    )
+                    future = self._queue.popleft()[2]
+                    if future.set_running_or_notify_cancel():
+                        future.set_exception(JobError("generation_failed"))
                 self._condition.notify_all()
 
     def _next(self):
@@ -313,10 +322,17 @@ class Engine:
                 if now >= due and (not self._queue or self._live_since_probe >= quota):
                     self._live_since_probe = 0
                     return "probe", trial, None
-                if self._queue and quota:
+                if self._queue:
                     job, submitted, future = self._queue.popleft()
                     self.metrics.queue.set(len(self._queue))
                     if future.set_running_or_notify_cancel():
+                        if quota == 0:
+                            # A batch gate paused on a shared classifier outage.
+                            future.set_exception(JobError("safety_unavailable"))
+                            self.metrics.requests.labels(
+                                self._stable.id, "safety_unavailable"
+                            ).inc()
+                            continue
                         self._live_since_probe += 1
                         return (
                             "live",
