@@ -2,7 +2,7 @@
 
 Phase: build
 
-Next step: Implement Task 7 CLI and calibration after testing the golden set and validity check.
+Next step: Prepare the reproducible Task 8 demo and Dockerfile for a CUDA host.
 
 ## Tasks
 
@@ -12,7 +12,7 @@ Next step: Implement Task 7 CLI and calibration after testing the golden set and
 - [x] 4 Backends, safety and quality (commit 35a32fc)
 - [x] 5 Engine and API (commit df9824e)
 - [x] 6 Gate, probation and rollback (commit 31858c3)
-- [ ] 7 CLI and calibration
+- [x] 7 CLI and calibration
 - [ ] 8 Demo on a real GPU
 - [ ] 9 README
 
@@ -25,15 +25,17 @@ Checked 2026-12-29 on macOS 27.3.1 (arm64).
 - `df -h .`: 27 GiB available after setup.
 - PyPI (`/simple/uv/`) and Hugging Face (`/`) both returned HTTP 200 with network access enabled.
 - Two additional regression tests cover classifier outages during batch gates and failed event writes.
-- Task 6 checks passed locally on CPU. Fake rollouts only. One GPU test deselected.
+- Local checks passed: 162 CPU tests and Ruff. One GPU test deselected. Model imports verified offline.
 - SQLite 3.53.1 in WAL mode. Exactly one promotion succeeded in each of 100 two-thread races.
   Database integrity and foreign key checks passed after the races.
 - Linux x86_64 dry run selected torch 2.16.0+cpu for CI. GitHub Actions has not run.
 
 ## Blocked
 
-BLOCKED: needs GPU for the Task 4 integration test after release files are available.
-Run `uv run pytest -m gpu -s tests/test_backends_gpu.py` on CUDA. CPU work can continue.
+BLOCKED: needs GPU for real-model tests and measurements. Set API_KEY and ADMIN_KEY on a CUDA host.
+- `uv run pytest -m gpu -s tests/test_backends_gpu.py`
+- `uv run imagewarden bootstrap klein-4step`
+- `uv run imagewarden calibrate --bad klein-1step`
 
 ## Deviations
 

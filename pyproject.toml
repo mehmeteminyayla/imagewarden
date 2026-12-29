@@ -55,3 +55,6 @@ extend-select = ["I"]
 [tool.ruff.format]
 # Keep the owner's manual and its illustrative Python snippets verbatim.
 exclude = ["AGENTS.md"]
+
+[project.scripts]
+imagewarden = "imagewarden.cli:main"
