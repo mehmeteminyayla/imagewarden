@@ -2,12 +2,12 @@
 
 Phase: build
 
-Next step: Write failing tests for the Task 2 registry transitions in `tests/test_registry.py`.
+Next step: Write the Task 3 decision tests from Appendix A in `tests/test_decisions.py`.
 
 ## Tasks
 
-- [x] 1 Skeleton and configuration (`feat: project skeleton and release config`)
-- [ ] 2 Registry
+- [x] 1 Skeleton and configuration (commit 4ea0017)
+- [x] 2 Registry (`feat: transactional release registry`)
 - [ ] 3 Decision logic
 - [ ] 4 Backends, safety and quality
 - [ ] 5 Engine and API
@@ -24,7 +24,9 @@ Checked 2026-12-29 on macOS 27.3.1 (arm64).
 - `nvidia-smi`: command not found. Torch 2.16.0 reported `torch.cuda.is_available() == False`.
 - `df -h .`: 27 GiB available after setup.
 - PyPI (`/simple/uv/`) and Hugging Face (`/`) both returned HTTP 200 with network access enabled.
-- Local checks passed: 35 CPU tests, Ruff lint and formatting, lock check, dependency check and wheel build.
+- Local checks passed: 56 CPU tests including 21 registry cases, Ruff lint and formatting.
+- SQLite 3.53.1 in WAL mode. Exactly one promotion succeeded in each of 100 two-thread races.
+  Database integrity and foreign key checks passed after the races.
 - Linux x86_64 dry run selected torch 2.16.0+cpu for CI. GitHub Actions has not run.
 
 ## Blocked
