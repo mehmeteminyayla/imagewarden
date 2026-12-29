@@ -240,3 +240,20 @@ class Registry:
                 prompt: GoldenScore(prompt, alignment, detail, ms, bool(blocked))
                 for prompt, alignment, detail, ms, blocked in rows
             }
+
+    def states(self) -> dict[str, str]:
+        with self._connect() as db:
+            return dict(db.execute("SELECT id,status FROM releases ORDER BY id"))
+
+    def record_event(self, release_id: str, kind: str, details: dict) -> None:
+        with self._connect(write=True) as db:
+            self._event(db, release_id, kind, details=details)
+
+    def events(self) -> list[dict]:
+        with self._connect() as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("SELECT * FROM events ORDER BY id DESC LIMIT 100")
+            events = [dict(row) for row in rows]
+        for event in events:
+            event["details"] = json.loads(event.pop("details_json"))
+        return events
