@@ -185,5 +185,6 @@ def main(argv=None):
         None,
         calibration=load_calibration(),
     )
-    uvicorn.run(create_app(engine, settings), host=args.host, port=8000, workers=1)
+    app = create_app(engine, settings, release_dir=Path("releases"))
+    uvicorn.run(app, host=args.host, port=8000, workers=1)
     return 0

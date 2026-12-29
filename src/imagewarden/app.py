@@ -3,13 +3,14 @@
 import asyncio
 import hmac
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST
 from pydantic import BaseModel, Field, SecretStr
 
-from .config import Settings
+from .config import Settings, load_releases
 from .engine import Engine, JobError, QueueFull
 from .registry import InvalidTransition
 
@@ -36,7 +37,9 @@ def _auth(key: SecretStr):
     return Depends(check)
 
 
-def create_app(engine: Engine, settings: Settings) -> FastAPI:
+def create_app(
+    engine: Engine, settings: Settings, *, release_dir: Path | None = None
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         engine.start()
@@ -104,6 +107,14 @@ def create_app(engine: Engine, settings: Settings) -> FastAPI:
         "/admin/releases/{release_id}/promote", dependencies=admin, status_code=202
     )
     def promote(release_id: str, body: Promotion):
+        if release_dir is not None:
+            try:
+                release = load_releases(release_dir).get(release_id)
+            except (OSError, ValueError) as exc:
+                raise InvalidTransition("Cannot load release definitions") from exc
+            if release is None:
+                raise InvalidTransition("Missing release definition")
+            engine.registry.register(release)
         engine.promote(release_id, body.skip_gate)
         return {"release_id": release_id}
 

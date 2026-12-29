@@ -138,3 +138,32 @@ def test_missing_cuda_stops_before_loading_weights(monkeypatch):
     )
     with pytest.raises(SystemExit, match="CUDA"):
         cli.components(None)
+
+
+def test_server_registers_new_files_when_promoting_without_restart(
+    workspace, monkeypatch
+):
+    from fastapi.testclient import TestClient
+
+    assert cli.main(["bootstrap", "base"]) == 0
+
+    def run(app, **kwargs):
+        with TestClient(app) as client:
+            spec = json.loads(Path("releases/bad.yaml").read_text())
+            spec["id"] = "new"
+            path = Path("releases/new.yaml")
+            path.write_text(json.dumps(spec))
+            request = {"headers": {"Authorization": "Bearer admin-test"}, "json": {}}
+            # Calibration is missing, but the new release should be registered immediately.
+            assert (
+                client.post("/admin/releases/new/promote", **request).status_code == 409
+            )
+            assert Registry(Path("db")).states()["new"] == "registered"
+            spec["steps"] = 12
+            path.write_text(json.dumps(spec))
+            response = client.post("/admin/releases/new/promote", **request)
+            assert response.status_code == 409
+            assert "different content" in response.json()["reason"]
+
+    monkeypatch.setattr(cli.uvicorn, "run", run)
+    assert cli.main(["serve"]) == 0
