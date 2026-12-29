@@ -14,6 +14,8 @@ pytestmark = pytest.mark.gpu
 def test_klein_generation_and_deadline():
     import os
 
+    import torch
+
     releases = load_releases(Path("releases"))
     classifier = FalconsaiClassifier()
     scorer = AlignmentScorer()
@@ -29,3 +31,7 @@ def test_klein_generation_and_deadline():
         print(release.id, scorer.score(prompt, image), detail_score(image))
     with pytest.raises(GenerationTimeout):
         backend.generate(base, prompt, 1001, time.perf_counter() - 1)
+    if backend.placement == "offload":
+        # An aborted call must not leave a module behind on a small card.
+        assert torch.cuda.memory_allocated() < 2**30
+    backend.generate(base, prompt, 1001, time.perf_counter() + 60)

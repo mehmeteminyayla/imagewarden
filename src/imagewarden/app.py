@@ -115,6 +115,7 @@ def create_app(
             if release is None:
                 raise InvalidTransition("Missing release definition")
             engine.registry.register(release)
+            engine.fetch(release)
         engine.promote(release_id, body.skip_gate)
         return {"release_id": release_id}
 

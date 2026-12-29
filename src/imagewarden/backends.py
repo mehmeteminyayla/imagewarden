@@ -8,7 +8,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from .config import Release
+from .quality import REVISION as SCORER_REVISION
 from .quality import is_degenerate
+from .safety import REVISION as SAFETY_REVISION
 from .safety import SafetyClassifier, is_blocked
 
 WeightsKey = tuple[str, str, str]
@@ -23,6 +25,7 @@ class GenerationFailed(RuntimeError):
 
 
 class ImageBackend(Protocol):
+    def fetch(self, release: Release) -> None: ...
     def prepare(self, release: Release) -> None: ...
     def generate(
         self, release: Release, prompt: str, seed: int, deadline: float
@@ -46,6 +49,9 @@ class FakeBackend:
         self.blur = blur or {}
         self.clock = clock
         self.wait = wait
+
+    def fetch(self, release: Release) -> None:
+        pass
 
     def prepare(self, release: Release) -> None:
         pass
@@ -80,8 +86,10 @@ class DiffusersBackend:
         classifier: SafetyClassifier,
         placement: str = "gpu",
         threshold: float = 0.5,
+        golden_digest: str = "none",
     ):
         self.classifier = classifier
+        self.golden_digest = golden_digest
         self.threshold = threshold
         self.placement = placement
         self._pipes = {}
@@ -90,8 +98,27 @@ class DiffusersBackend:
     def env_key(self) -> str:
         import diffusers
         import torch
+        import transformers
 
-        return f"{torch.cuda.get_device_name()}|torch={torch.__version__}|diffusers={diffusers.__version__}"
+        # Scores are comparable only if everything that can change them is equal.
+        return "|".join(
+            (
+                torch.cuda.get_device_name(),
+                f"torch={torch.__version__}",
+                f"diffusers={diffusers.__version__}",
+                f"transformers={transformers.__version__}",
+                f"placement={self.placement}",
+                f"safety={SAFETY_REVISION}",
+                f"scorer={SCORER_REVISION}",
+                f"golden={self.golden_digest}",
+            )
+        )
+
+    def fetch(self, release: Release) -> None:
+        from diffusers import DiffusionPipeline
+
+        if release.weights_key not in self._pipes:
+            DiffusionPipeline.download(release.repo, revision=release.revision)
 
     def drop(self, weights_key: WeightsKey) -> None:
         if self._active == weights_key:
@@ -163,8 +190,9 @@ class DiffusersBackend:
                 raise GenerationTimeout
             return kwargs
 
+        pipe = self._pipes[release.weights_key]
         try:
-            image = self._pipes[release.weights_key](
+            image = pipe(
                 prompt=prompt,
                 generator=torch.Generator("cpu").manual_seed(seed),
                 num_inference_steps=release.steps,
@@ -175,10 +203,15 @@ class DiffusersBackend:
             ).images[0]
         except torch.cuda.OutOfMemoryError:
             pass
+        except Exception:
+            # An aborted call skips diffusers' own offload cleanup.
+            pipe.maybe_free_model_hooks()
+            raise
         else:
             if time.perf_counter() >= deadline:
                 raise GenerationTimeout
             return image
+        pipe.maybe_free_model_hooks()
         gc.collect()
         torch.cuda.empty_cache()
         raise GenerationFailed("Out of memory during generation")

@@ -1,6 +1,7 @@
 from threading import Event
 
 import pytest
+from support import start_with_baseline
 
 from imagewarden.backends import FakeBackend
 from imagewarden.config import Release, Settings
@@ -58,7 +59,11 @@ def monitor(tmp_path):
         golden,
         None,
         clock,
-        calibration={"env_key": "fake", "margins": {"alignment": 0.01, "detail": 0.2}},
+        calibration={
+            "env_key": "fake",
+            "stable_digest": base.digest,
+            "margins": {"alignment": 0.01, "detail": 0.2},
+        },
     )
     yield engine, advance
     engine.stop()
@@ -66,8 +71,7 @@ def monitor(tmp_path):
 
 def test_rescore_new_environment_then_detect_daily_regression(monitor, monkeypatch):
     engine, advance = monitor
-    engine.start()
-    assert engine.wait_for_baseline(timeout=5)
+    start_with_baseline(engine)
     baseline = engine.registry.scores("base", "fake")
     assert len(baseline) == 60
     engine.backend.blur["base"] = 2
@@ -90,8 +94,7 @@ def test_restart_recovery_and_manual_rollback(monitor):
     engine, _ = monitor
     registry = engine.registry
     registry.begin("trial", skip_gate=False)
-    engine.start()
-    assert engine.wait_for_baseline(timeout=5)
+    start_with_baseline(engine)
     assert registry.events()[0]["reason"] == "restart"
     registry.register(registry.stable().model_copy(update={"id": "other"}))
     engine.promote("other", skip_gate=True)
@@ -104,8 +107,7 @@ def test_restart_recovery_and_manual_rollback(monitor):
 
 def test_golden_block_rate_can_trigger_rollback(monitor):
     engine, _ = monitor
-    engine.start()
-    assert engine.wait_for_baseline(timeout=5)
+    start_with_baseline(engine)
     engine.classifier.probability = 1.0
     engine.promote("trial", skip_gate=True)
     assert engine.wait_for_idle(timeout=5)

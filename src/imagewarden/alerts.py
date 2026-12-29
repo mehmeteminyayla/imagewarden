@@ -15,6 +15,7 @@ class Alerts:
         self._url = str(webhook_url) if webhook_url else None
         self._pending = deque(maxlen=64)
         self._lock = Lock()
+        self._worker = None
 
     def send(
         self,
@@ -39,12 +40,17 @@ class Alerts:
             self._pending.append(" ".join(filter(None, [kind, release_id, reason])))
             if len(self._pending) == 1:
                 try:
-                    Thread(
+                    self._worker = Thread(
                         target=self._deliver, name="imagewarden-webhook", daemon=True
-                    ).start()
+                    )
+                    self._worker.start()
                 except RuntimeError:
                     self._pending.clear()
                     log.warning("Cannot start webhook worker")
+
+    def flush(self, timeout: float) -> None:
+        if self._worker:
+            self._worker.join(timeout)
 
     def _deliver(self):
         # HTTPX logs full URLs at INFO, including webhook secrets.

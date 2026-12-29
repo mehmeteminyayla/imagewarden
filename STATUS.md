@@ -1,10 +1,13 @@
 # Status
 
-Phase: v0.1.0 DONE 
+Phase: build
 
-Next step: Confirm that CI passes on GitHub and that the Docker image builds, then set the phase to operate.
+Next step: Push the audit fixes, then repeat calibration and the demo on an NVIDIA L4 because `env_key` changed.
 
 ## Tasks
+
+Audit fixes, 2026-12-29: worker failure, offload cleanup, score identity, stale margins, weight download,
+alert flood, PNG compression and one unused helper. 173 CPU tests and Ruff pass on Linux.
 
 - [x] 1 Skeleton and configuration (commit 4ea0017)
 - [x] 2 Registry (commit 8aa2256)
@@ -29,7 +32,7 @@ Checked 2026-12-29 on macOS 27.3.1 (arm64).
 - Clean local clone: the README CPU quick start passed with an offline package cache.
 - SQLite 3.53.1 in WAL mode. Exactly one promotion succeeded in each of 100 two-thread races.
   Database integrity and foreign key checks passed after the races.
-- Linux x86_64 dry run selected torch 2.16.0+cpu for CI. GitHub Actions has not run.
+- Linux x86_64 dry run selected torch 2.16.0+cpu for CI. GitHub Actions passed on e644ab3 and 9c330ef.
 
 GPU run, 2026-12-29: Hugging Face Job `6b33b1695a1feff199900b10`, flavor `l4x1`, commit f27c4b8, 39 minutes.
 
@@ -46,7 +49,9 @@ Server check, 2026-12-29: Hugging Face Job `6b33bd716653ff6ce5286a6e`, flavor `l
 
 ## Blocked
 
-- GitHub Actions has not run: the owner approved a GitHub repository but has not pushed yet.
+- `calibration.json` and `results/` predate the audit fixes. The server refuses promotions with them until
+  the GPU run is repeated: needs GPU.
+- Offload cleanup after a timeout is tested with a fake pipeline only: needs GPU.
 - Docker image not built: the owner runs the build, this session cannot reach the Docker daemon.
 
 ## Deviations

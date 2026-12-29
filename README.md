@@ -65,7 +65,7 @@ curl -fsS -H "Authorization: Bearer $API_KEY" -H 'Content-Type: application/json
   -d '{"prompt":"A green pear on a white plate"}' "$api/v1/images"
 ```
 
-For a new release, copy a [release definition](releases/klein-4step.yaml), assign a fresh ID and pin the model commit. Run `uv run --no-sync imagewarden promote <id>` and wait for the outcome. Keep the gate enabled. The server reads the release directory on promotion and rejects edits to registered IDs. Inspect `GET /admin/events` or call `POST /admin/rollback` with the admin bearer key. The latter rejects a gated candidate or ends probation. Health, readiness and Prometheus metrics are unauthenticated.
+For a new release, copy a [release definition](releases/klein-4step.yaml), assign a fresh ID and pin the model commit. Run `uv run --no-sync imagewarden promote <id>` and wait for the outcome. Keep the gate enabled. The command first downloads new weights while stable keeps serving. After a candidate becomes stable, stop the server and calibrate again before the next promotion. Calibration needs a degraded variant of the new stable release. The server reads the release directory on promotion and rejects edits to registered IDs. Inspect `GET /admin/events` or call `POST /admin/rollback` with the admin bearer key. The latter rejects a gated candidate or ends probation. Health, readiness and Prometheus metrics are unauthenticated.
 
 ### Docker
 
@@ -81,8 +81,13 @@ run_imagewarden() {
 run_imagewarden bootstrap klein-4step
 run_imagewarden calibrate --bad klein-1step
 run_imagewarden demo --out results/
-run_imagewarden
+docker run -d --name imagewarden --restart unless-stopped --gpus all \
+  -e API_KEY -e ADMIN_KEY -e PLACEMENT \
+  -v imagewarden-models:/models -v imagewarden-data:/workspace \
+  -p 127.0.0.1:8000:8000 imagewarden
 ```
+
+The restart policy matters. If the GPU worker hits an error it cannot recover from, such as a full disk, the service sends a `worker_stopped` alert and exits with a nonzero code. Use an equivalent supervisor outside Docker.
 
 Use the same volumes for each invocation. The container stores the database, calibration and results under `/workspace`. The published port is restricted to host loopback.
 
@@ -113,7 +118,7 @@ The gate checks a subset of the [golden set](golden/prompts.jsonl) while stable 
 - Repeated server failures, extra blocked benign prompts, a high median generation-time ratio or worse quality stop evaluation. See [the decision policy](src/imagewarden/decisions.py) for the exact thresholds. Queue time is excluded.
 - Probation requires both the full set of scores and the minimum duration. An inconclusive result at that point rolls back.
 - A restart during gate or probation rolls back the candidate. Rejected and rolled-back IDs are final. A retired release may be promoted again.
-- Live safety blocks and classifier errors trigger alerts and are excluded from the failure count. Set `ALERT_WEBHOOK_URL` for best-effort asynchronous delivery.
+- Live safety blocks and classifier errors trigger alerts and are excluded from the failure count. During an outage the first and then every twentieth classifier failure raises an alert. Set `ALERT_WEBHOOK_URL` for best-effort asynchronous delivery.
 
 ## Statistics and calibration
 
@@ -121,7 +126,7 @@ Stable and candidate use the same prompts and seeds. A paired bootstrap compares
 
 Calibration repeats stable with different seeds and derives each margin from the standard error of paired differences. The deliberately degraded release must score worse on at least one signal. Inspect the saved distributions if this check fails. Never adjust margins to force a pass.
 
-Scores are keyed by GPU name, Torch version and Diffusers version. The service rechecks stable at startup and daily. This can reveal driver, library or hardware changes. A stable regression raises an alert because there is no verified fallback after promotion.
+Scores are keyed by everything that can change them: GPU name, placement, the Torch, Diffusers and Transformers versions, the pinned classifier and scorer revisions, and a digest of the golden set. Margins are valid only for the stable release they were measured on. The service rechecks stable at startup and daily. This can reveal driver, library or hardware changes. A stable regression raises an alert because there is no verified fallback after promotion.
 
 ## Safety limits
 
@@ -131,7 +136,7 @@ This classifier is not designed for violence, hate, impersonation of real people
 
 ## Known limits
 
-Run one process with one GPU worker. Different-weight rollbacks require enough host memory to keep stable available. Offload changes latency, so calibrate and evaluate with consistent placement. The in-memory request queue does not survive a process restart.
+Run one process with one GPU worker. Different-weight rollbacks require enough host memory to keep stable available. The in-memory request queue does not survive a process restart.
 
 ## Not included
 

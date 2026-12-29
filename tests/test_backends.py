@@ -11,6 +11,8 @@ from imagewarden.backends import (
     GenerationTimeout,
 )
 from imagewarden.config import Release
+from imagewarden.quality import REVISION as SCORER_REVISION
+from imagewarden.safety import REVISION as SAFETY_REVISION
 
 MODEL = Release(
     id="base",
@@ -67,6 +69,9 @@ def test_pipeline_reuse_offload_warmups_and_deadline(monkeypatch):
         def to(self, device):
             calls.append(device)
 
+        def maybe_free_model_hooks(self):
+            calls.append("free")
+
         def __call__(self, **kwargs):
             calls.append(kwargs["num_inference_steps"])
             assert kwargs["width"] == 64 and kwargs["height"] == 48
@@ -110,6 +115,8 @@ def test_pipeline_reuse_offload_warmups_and_deadline(monkeypatch):
     ]
     with pytest.raises(GenerationTimeout):
         backend.generate(variant, "test", 123, 0)
+    # An aborted call skips the cleanup that diffusers runs at the end.
+    assert calls[-1] == "free"
     other = MODEL.model_copy(update={"revision": "b" * 40})
     backend.prepare(other)
     assert ["unhook", "cpu"] == calls[-8:-6]
@@ -125,3 +132,71 @@ def test_pipeline_reuse_offload_warmups_and_deadline(monkeypatch):
         backend.prepare(other)
     with pytest.raises(RuntimeError, match="classifier unavailable"):
         backend.prepare(other)
+
+
+def test_out_of_memory_frees_offloaded_modules(monkeypatch):
+    freed = []
+
+    class Pipeline:
+        def maybe_free_model_hooks(self):
+            freed.append(True)
+
+        def __call__(self, **kwargs):
+            raise MemoryError
+
+    monkeypatch.setitem(
+        sys.modules,
+        "torch",
+        SimpleNamespace(
+            Generator=lambda device: SimpleNamespace(manual_seed=lambda s: s),
+            cuda=SimpleNamespace(
+                OutOfMemoryError=MemoryError, empty_cache=lambda: None
+            ),
+        ),
+    )
+    backend = DiffusersBackend(None, placement="offload")
+    backend._pipes[MODEL.weights_key] = Pipeline()
+    with pytest.raises(GenerationFailed):
+        backend.generate(MODEL, "test", 1, float("inf"))
+    assert freed
+
+
+def test_environment_key_covers_everything_that_changes_a_score(monkeypatch):
+    def key(placement="gpu", golden="a", transformers="5"):
+        monkeypatch.setitem(
+            sys.modules,
+            "torch",
+            SimpleNamespace(
+                __version__="2", cuda=SimpleNamespace(get_device_name=lambda: "L4")
+            ),
+        )
+        monkeypatch.setitem(sys.modules, "diffusers", SimpleNamespace(__version__="0"))
+        monkeypatch.setitem(
+            sys.modules, "transformers", SimpleNamespace(__version__=transformers)
+        )
+        return DiffusersBackend(
+            None, placement=placement, golden_digest=golden
+        ).env_key()
+
+    assert key() == key()
+    variants = [key(), key(placement="offload"), key(golden="b"), key(transformers="6")]
+    assert len(set(variants)) == 4
+    assert SAFETY_REVISION in key() and SCORER_REVISION in key()
+
+
+def test_fetch_downloads_only_unloaded_pinned_weights(monkeypatch):
+    calls = []
+    monkeypatch.setitem(
+        sys.modules,
+        "diffusers",
+        SimpleNamespace(
+            DiffusionPipeline=SimpleNamespace(
+                download=lambda repo, **kwargs: calls.append((repo, kwargs))
+            )
+        ),
+    )
+    backend = DiffusersBackend(None)
+    backend.fetch(MODEL)
+    backend._pipes[MODEL.weights_key] = object()
+    backend.fetch(MODEL)
+    assert calls == [("test/model", {"revision": "a" * 40})]

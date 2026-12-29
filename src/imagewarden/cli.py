@@ -1,7 +1,10 @@
 """Run from the project root with a local releases directory and golden set."""
 
 import argparse
+import hashlib
 import json
+import os
+import signal
 import sys
 import time
 from pathlib import Path
@@ -20,6 +23,7 @@ from .registry import Registry
 from .safety import FalconsaiClassifier
 
 CALIBRATION = Path("calibration.json")
+GOLDEN = Path("golden/prompts.jsonl")
 
 
 def components(settings):
@@ -28,16 +32,18 @@ def components(settings):
     if not torch.cuda.is_available():
         raise SystemExit("A CUDA GPU is required to run the real models.")
     classifier = FalconsaiClassifier()
-    backend = DiffusersBackend(classifier, settings.placement, settings.nsfw_threshold)
+    backend = DiffusersBackend(
+        classifier,
+        settings.placement,
+        settings.nsfw_threshold,
+        hashlib.sha256(GOLDEN.read_bytes()).hexdigest(),
+    )
     return backend, classifier, AlignmentScorer()
 
 
 def load_golden():
     rows = [
-        json.loads(line)
-        for line in Path("golden/prompts.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
+        json.loads(line) for line in GOLDEN.read_text(encoding="utf-8").splitlines()
     ]
     if (
         len({p["id"] for p in rows}) != 60
@@ -68,6 +74,7 @@ def promote(settings, release_id, skip_gate):
             f"/admin/releases/{quote(release_id, safe='')}/promote",
             headers=admin,
             json={"skip_gate": skip_gate},
+            timeout=None,  # The server downloads new weights before it answers.
         )
         if response.status_code == 409:
             print(response.json().get("reason", "Promotion conflict"), file=sys.stderr)
@@ -184,7 +191,12 @@ def main(argv=None):
         golden,
         None,
         calibration=load_calibration(),
+        # Shut the server down so that a supervisor can restart it.
+        on_failure=lambda: os.kill(os.getpid(), signal.SIGINT),
     )
     app = create_app(engine, settings, release_dir=Path("releases"))
     uvicorn.run(app, host=args.host, port=8000, workers=1)
+    if engine.failed:
+        engine.alerts.flush(timeout=6)
+        return 1
     return 0

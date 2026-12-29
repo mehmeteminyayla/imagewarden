@@ -224,7 +224,7 @@ registered -> gating -> probation -> stable -> retired
 
 `releases(id, spec_json, digest, status, created_at)`, `events(id, ts, release_id, kind, reason, details_json)`, `scores(release_id, prompt_id, env_key, alignment, detail, generate_ms, blocked)`. Enable WAL (write-ahead logging).
 
-`env_key` combines GPU name, torch version and diffusers version. Compare only scores with the same `env_key`. If stable has no scores for the current `env_key`, measure stable again first.
+`env_key` combines GPU name, placement, the torch, diffusers and transformers versions, the pinned classifier and scorer revisions, and a digest of the golden set. Compare only scores with the same `env_key`. If stable has no scores for the current `env_key`, measure stable again first.
 
 ### Golden set
 
@@ -337,7 +337,7 @@ The 20-prompt gate therefore catches only large regressions, which is why probat
 
 ### 9.6 Alerts
 
-For each rollback, rejection, classifier failure and stable regression: write an `events` row, one JSON log line, and, if `ALERT_WEBHOOK_URL` is set, POST `{"text": "..."}` with a 5-second timeout from a separate thread. Alerts are sent after the rollback and can never block or fail it.
+For each rollback, rejection, stable regression and unexpected worker stop, and for the first and every twentieth consecutive classifier failure: write an `events` row, one JSON log line, and, if `ALERT_WEBHOOK_URL` is set, POST `{"text": "..."}` with a 5-second timeout from a separate thread. Alerts are sent after the rollback and can never block or fail it.
 
 Re-run the golden set on stable at start-up and every 24 hours, and alert if a signal is `worse` than its stored baseline. The same weights, seeds and environment give nearly the same images, so this check detects driver, library or hardware changes, not gradual "model decay". Describe it that way.
 
@@ -438,6 +438,7 @@ class Registry:
 
 ```python
 class ImageBackend(Protocol):
+    def fetch(self, release: Release) -> None: ...     # download only, off the GPU thread
     def prepare(self, release: Release) -> None: ...   # load, activate, 2 warm-ups after a load
     def generate(self, release: Release, prompt: str, seed: int, deadline: float) -> Image.Image: ...
     def drop(self, weights_key: tuple[str, str, str]) -> None: ...
@@ -517,7 +518,7 @@ def create_app(engine: Engine, settings: Settings) -> FastAPI: ...
 |---|---|
 | `imagewarden bootstrap <id>` | With the server stopped: score the first release on 60 prompts, store the scores, make it stable |
 | `imagewarden calibrate --bad klein-1step` | With the server stopped: A/A test and known-bad check; writes `calibration.json` with margins, scores and `env_key` |
-| `imagewarden serve` | Start the API. If `calibration.json` is missing or its `env_key` differs, serve stable but answer promotions with 409 |
+| `imagewarden serve` | Start the API. If `calibration.json` is missing, or its `env_key` or `stable_digest` differs from the current one, serve stable but answer promotions with 409 |
 | `imagewarden promote <id> [--skip-gate]` | Promote over HTTP, wait, print the outcome |
 
 Release files: `klein-4step` (baseline), `klein-4step-b` (identical settings), `klein-1step` (degraded), `klein-12step` (slow). `klein-4step-b` is a false-alarm test, not an improvement; say so in the README. A/A seeds are `seed + 100000`.
@@ -560,7 +561,7 @@ Release files: `klein-4step` (baseline), `klein-4step-b` (identical settings), `
 ### Putting a new model release into service
 
 1. Add `releases/<new-id>.yaml` with a resolved commit SHA. Check the model licence; if it is not Apache-2.0 or MIT, ask the owner.
-2. Confirm that `calibration.json` matches the current `env_key`. If not, stop the server and run `calibrate`.
+2. Confirm that `calibration.json` matches the current `env_key` and the current stable release. If not, stop the server and run `calibrate` with a degraded variant of that release.
 3. Run `imagewarden promote <new-id>`. Do not use `--skip-gate`.
 4. On `stable`: record it in `CHANGELOG.md`. On `rejected` or `rolled_back`: read `/admin/events`, report reason and measurements, and do not retry under a new id without a real change.
 
@@ -573,6 +574,7 @@ Release files: `klein-4step` (baseline), `klein-4step-b` (identical settings), `
 | Rollback, `quality` | Per-prompt differences; look at the 5 worst pairs | Report them. Do not change margins |
 | Rollback, `inconclusive` | Confidence bounds per signal | Report. More golden prompts need the owner's approval and a new calibration |
 | Rollback, `restart` | Why the process stopped | Fix the cause before promoting again |
+| Alert: `worker_stopped` | Traceback in the log, disk space, database file | Fix the cause. The process exits so that a supervisor restarts it |
 | Many `safety_unavailable` | Classifier load error, GPU memory | Restore the classifier. Never bypass it |
 | Alert: stable regression | Changes to driver, library versions or hardware | Revert the change, or recalibrate if it is intended |
 | Many 429 | Queue depth, probe activity | Expected during a gate with different weights. Otherwise report the capacity limit |

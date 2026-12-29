@@ -5,6 +5,8 @@ import math
 import numpy as np
 from PIL import Image, ImageStat
 
+REVISION = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
+
 
 def is_degenerate(image: Image.Image) -> bool:
     # Pool spatial variance across channels so a solid color is still flat.
@@ -29,8 +31,8 @@ class AlignmentScorer:
         from transformers import AutoModel, AutoProcessor
 
         repo = "google/siglip2-base-patch16-224"
-        self.processor = AutoProcessor.from_pretrained(repo)
-        self.model = AutoModel.from_pretrained(repo).eval()
+        self.processor = AutoProcessor.from_pretrained(repo, revision=REVISION)
+        self.model = AutoModel.from_pretrained(repo, revision=REVISION).eval()
 
     def score(self, prompt: str, image: Image.Image) -> float:
         import torch

@@ -5,6 +5,8 @@ from typing import Protocol
 
 from PIL import Image
 
+REVISION = "96cb0d0342c7afb80cab76ecc58b265fa44da256"
+
 
 class SafetyClassifier(Protocol):
     def nsfw_probability(self, image: Image.Image) -> float: ...
@@ -24,8 +26,10 @@ class FalconsaiClassifier:
         from transformers import AutoImageProcessor, AutoModelForImageClassification
 
         repo = "Falconsai/nsfw_image_detection"
-        self.processor = AutoImageProcessor.from_pretrained(repo)
-        self.model = AutoModelForImageClassification.from_pretrained(repo).eval()
+        self.processor = AutoImageProcessor.from_pretrained(repo, revision=REVISION)
+        self.model = AutoModelForImageClassification.from_pretrained(
+            repo, revision=REVISION
+        ).eval()
         labels = self.model.config.id2label
         for index, label in labels.items():
             if label.lower() == "nsfw":

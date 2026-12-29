@@ -90,7 +90,8 @@ class Generation:
         info.add_text("ai_generated", "true")
         info.add_text("release_id", release.id)
         output = io.BytesIO()
-        image.save(output, format="PNG", pnginfo=info)
+        # Fast compression: the GPU waits for this step.
+        image.save(output, format="PNG", pnginfo=info, compress_level=1)
         data = base64.b64encode(output.getvalue()).decode("ascii")
         end = clock()
         self.timings.update(encode=(end - start) * 1000, total=(end - submitted) * 1000)
@@ -137,6 +138,7 @@ class Engine:
         clock=time.perf_counter,
         *,
         calibration=None,
+        on_failure=None,
     ):
         self.settings = settings
         self.registry = registry
@@ -146,6 +148,8 @@ class Engine:
         self.golden = sorted(golden, key=lambda p: p["split"] != "gate")
         self.alerts = alerts or Alerts(settings.alert_webhook_url)
         self._calibration = calibration
+        self.on_failure = on_failure
+        self.failed = False
         self._trial = None
         self.last_outcome = None
         self._manual = None
@@ -155,7 +159,7 @@ class Engine:
         self._retry_at = 0.0
         self._live_since_probe = 0
         self._live_counts = {}
-        self._baseline_checked = threading.Event()
+        self._classifier_failures = 0
         self.clock = clock
         self.metrics = Metrics()
         self._condition = threading.Condition()
@@ -209,9 +213,6 @@ class Engine:
             self._condition.notify_all()
             return future
 
-    def wait_for_baseline(self, timeout=None):
-        return self._baseline_checked.wait(timeout)
-
     def wait_for_idle(self, timeout=None):
         with self._condition:
             self._condition.wait_for(
@@ -221,14 +222,31 @@ class Engine:
                 raise RuntimeError("Worker stopped during evaluation")
             return self._trial is None
 
+    def _check_promotable(self):
+        if (
+            not self.ready
+            or not self._margins
+            or self._calibration.get("stable_digest") != self._stable.digest
+            or len(self._baseline) != 60
+        ):
+            raise InvalidTransition(
+                "Calibration and scores for the current stable release required"
+            )
+        if self._trial:
+            raise InvalidTransition("Candidate already exists")
+
+    def fetch(self, release: Release) -> None:
+        """Download weights while the worker still serves live requests."""
+        with self._condition:
+            self._check_promotable()
+        try:
+            self.backend.fetch(release)
+        except (OSError, ValueError) as exc:
+            raise InvalidTransition("Cannot download release") from exc
+
     def promote(self, release_id: str, skip_gate: bool) -> None:
         with self._condition:
-            if not self.ready or not self._margins or len(self._baseline) != 60:
-                raise InvalidTransition(
-                    "Current calibration and stable scores required"
-                )
-            if self._trial:
-                raise InvalidTransition("Candidate already exists")
+            self._check_promotable()
             self.registry.begin(release_id, skip_gate=skip_gate)
             self.last_outcome = None
             self._trial = Trial(self.registry.candidate(), not skip_gate, self.clock())
@@ -249,6 +267,15 @@ class Engine:
         except sqlite3.Error:
             log.error("Event persistence failed for %s", kind)
         self.alerts.send(kind, release_id, details=details)
+
+    def _classifier_failed(self, release_id):
+        self._classifier_failures += 1
+        if self._classifier_failures % 20 == 1:
+            self._alert(
+                "safety_unavailable",
+                release_id,
+                {"failures": self._classifier_failures},
+            )
 
     def _run(self):
         try:
@@ -292,6 +319,14 @@ class Engine:
                     self._decide(trial)
                 else:
                     self._probe(trial)
+        except Exception as exc:
+            self.failed = True
+            log.exception("GPU worker stopped")
+            self.alerts.send(
+                "worker_stopped",
+                self._stable.id if self._stable else "none",
+                type(exc).__name__,
+            )
         finally:
             with self._condition:
                 self._stopping = True
@@ -302,6 +337,8 @@ class Engine:
                     if future.set_running_or_notify_cancel():
                         future.set_exception(JobError("generation_failed"))
                 self._condition.notify_all()
+            if self.failed and self.on_failure:
+                self.on_failure()
 
     def _next(self):
         with self._condition:
@@ -330,6 +367,8 @@ class Engine:
                     self._live_since_probe = 0
                     return "probe", trial, None
                 if self._queue:
+                    # Read first: a failure here must leave the job in the queue.
+                    serving = self.registry.serving()
                     job, submitted, future = self._queue.popleft()
                     self.metrics.queue.set(len(self._queue))
                     if future.set_running_or_notify_cancel():
@@ -341,11 +380,7 @@ class Engine:
                             ).inc()
                             continue
                         self._live_since_probe += 1
-                        return (
-                            "live",
-                            trial,
-                            (job, submitted, future, self.registry.serving()),
-                        )
+                        return "live", trial, (job, submitted, future, serving)
                     continue
                 self._condition.wait(None if math.isinf(due) else max(0, due - now))
 
@@ -378,6 +413,7 @@ class Engine:
             image, blocked = job.run(
                 release, self.backend, self.classifier, self.settings, self.clock
             )
+            self._classifier_failures = 0
             score = job.score(prompt["id"], image, blocked, self.scorer)
         except Exception as exc:  # noqa: BLE001 - GPU probe job
             log.error(
@@ -387,7 +423,7 @@ class Engine:
                 type(exc).__name__,
             )
             if job.stage == "safety":
-                self._alert("safety_unavailable", release.id)
+                self._classifier_failed(release.id)
             if not trial:
                 if job.stage != "safety":
                     self._alert("stable_regression", release.id, {"stage": job.stage})
@@ -426,7 +462,6 @@ class Engine:
                 self._alert("stable_regression", self._stable.id, verdicts)
         self._monitor = {}
         self._next_monitor = self.clock() + 86400
-        self._baseline_checked.set()
 
     def _decide(self, trial):
         action, reason = trial.decision(
@@ -500,6 +535,7 @@ class Engine:
             image, blocked = job.run(
                 release, self.backend, self.classifier, self.settings, self.clock
             )
+            self._classifier_failures = 0
             if blocked:
                 code = "output_blocked"
                 log.warning(
@@ -512,7 +548,7 @@ class Engine:
         except Exception as exc:  # noqa: BLE001 - GPU job boundary, never log prompt data.
             if job.stage == "safety":
                 code = "safety_unavailable"
-                self._alert(code, release_id)
+                self._classifier_failed(release_id)
             elif isinstance(exc, GenerationTimeout):
                 code = "timeout"
             else:

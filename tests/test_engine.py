@@ -99,3 +99,47 @@ def test_event_write_failure_still_resolves_classifier_failure(engine, monkeypat
     engine.classifier.fail = True
     with pytest.raises(JobError, match="safety_unavailable"):
         engine.submit("private", 1).result(1)
+
+
+def test_classifier_outage_alerts_once_per_twenty_failures(engine, monkeypatch):
+    sent = []
+    monkeypatch.setattr(engine.alerts, "send", lambda kind, *a, **k: sent.append(kind))
+
+    def fail(times):
+        engine.classifier.fail = True
+        for seed in range(times):
+            with pytest.raises(JobError, match="safety_unavailable"):
+                engine.submit("vase", seed).result(5)
+
+    fail(21)
+    assert sent == ["safety_unavailable"] * 2
+    engine.classifier.fail = False
+    engine.submit("vase", 1).result(5)
+    fail(1)
+    assert sent == ["safety_unavailable"] * 3
+
+
+def test_registry_failure_resolves_requests_and_reports_the_stopped_worker(
+    engine, monkeypatch
+):
+    import sqlite3
+
+    sent, stopped = [], threading.Event()
+    monkeypatch.setattr(engine.alerts, "send", lambda kind, *a, **k: sent.append(kind))
+    engine.on_failure = stopped.set
+
+    def broken():
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr(engine.registry, "serving", broken)
+    with pytest.raises(JobError, match="generation_failed"):
+        engine.submit("vase", 1).result(5)
+    assert stopped.wait(5)
+    assert sent == ["worker_stopped"]
+    assert engine.failed and not engine.ready
+
+
+def test_normal_stop_is_not_a_failure(engine):
+    engine.on_failure = lambda: pytest.fail("reported a normal stop")
+    engine.stop()
+    assert not engine.failed

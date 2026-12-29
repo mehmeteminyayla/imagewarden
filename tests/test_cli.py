@@ -112,6 +112,8 @@ def test_promote_waits_for_terminal_state(workspace, monkeypatch, capsys):
         if request.method == "POST":
             assert request.headers["Authorization"] == "Bearer admin-test"
             assert json.loads(request.content) == {"skip_gate": False}
+            # The server answers only after it has downloaded the weights.
+            assert request.extensions["timeout"]["read"] is None
             return httpx.Response(202, json={})
         assert request.headers["Authorization"] == "Bearer client-test"
         return httpx.Response(200, json={"releases": {"bad": "rejected"}})
@@ -167,3 +169,31 @@ def test_server_registers_new_files_when_promoting_without_restart(
 
     monkeypatch.setattr(cli.uvicorn, "run", run)
     assert cli.main(["serve"]) == 0
+
+
+def test_serve_exits_nonzero_after_the_worker_dies(workspace, monkeypatch):
+    import signal
+    import sqlite3
+
+    from fastapi.testclient import TestClient
+
+    assert cli.main(["bootstrap", "base"]) == 0
+    signals = []
+    monkeypatch.setattr(cli.os, "kill", lambda pid, number: signals.append(number))
+
+    def broken(self):
+        raise sqlite3.OperationalError("disk full")
+
+    def run(app, **kwargs):
+        with TestClient(app) as client:
+            monkeypatch.setattr(Registry, "serving", broken)
+            response = client.post(
+                "/v1/images",
+                headers={"Authorization": "Bearer client-test"},
+                json={"prompt": "vase"},
+            )
+            assert response.status_code == 500
+
+    monkeypatch.setattr(cli.uvicorn, "run", run)
+    assert cli.main(["serve"]) == 1
+    assert signals == [signal.SIGINT]

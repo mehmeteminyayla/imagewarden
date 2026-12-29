@@ -3,12 +3,13 @@ from threading import Event
 
 import httpx
 import pytest
+from support import start_with_baseline
 
 from imagewarden.alerts import Alerts
 from imagewarden.backends import FakeBackend
 from imagewarden.config import Release, Settings
 from imagewarden.engine import Engine, JobError
-from imagewarden.registry import Registry
+from imagewarden.registry import InvalidTransition, Registry
 from imagewarden.safety import FakeClassifier
 
 
@@ -72,11 +73,14 @@ def service(tmp_path, *, probation=0, alerts=None, revision="a" * 40):
         golden,
         alerts,
         clock=clock,
-        calibration={"env_key": "fake", "margins": {"alignment": 0.01, "detail": 0.1}},
+        calibration={
+            "env_key": "fake",
+            "stable_digest": base.digest,
+            "margins": {"alignment": 0.01, "detail": 0.1},
+        },
     )
     try:
-        engine.start()
-        assert engine.wait_for_baseline(timeout=5)
+        start_with_baseline(engine)
         yield engine
     finally:
         engine.stop()
@@ -151,6 +155,12 @@ def test_healthy_release_needs_all_scores_and_full_duration(tmp_path, monkeypatc
         engine.submit("live", 11).result(5)
         assert engine.wait_for_idle(timeout=5)
         assert engine.registry.states() == {"base": "retired", "trial": "stable"}
+        # The margins were measured on the retired release.
+        engine.registry.register(
+            engine.registry.stable().model_copy(update={"id": "next"})
+        )
+        with pytest.raises(InvalidTransition, match="[Cc]alibrat"):
+            engine.promote("next", skip_gate=False)
 
 
 def test_waiting_requests_survive_rollback(tmp_path, monkeypatch):
@@ -309,3 +319,26 @@ def test_stop_with_active_trial_releases_idle_waiters(tmp_path, monkeypatch):
         engine.stop()
         with pytest.raises(RuntimeError, match="stopped"):
             engine.wait_for_idle(timeout=0)
+
+
+def test_download_finishes_before_the_candidate_takes_the_worker(tmp_path, monkeypatch):
+    with service(tmp_path, revision="b" * 40) as engine:
+        trial = engine.registry.stable().model_copy(
+            update={"id": "trial", "revision": "b" * 40}
+        )
+
+        def download(release):
+            assert release == trial
+            assert engine.registry.states()["trial"] == "registered"
+            assert engine.submit("live", 1).result(5).release_id == "base"
+
+        monkeypatch.setattr(engine.backend, "fetch", download)
+        engine.fetch(trial)
+
+        def offline(release):
+            raise OSError("offline")
+
+        monkeypatch.setattr(engine.backend, "fetch", offline)
+        with pytest.raises(InvalidTransition, match="download"):
+            engine.fetch(trial)
+        assert engine.registry.states()["trial"] == "registered"
