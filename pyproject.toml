@@ -1,0 +1,57 @@
+[build-system]
+requires = ["uv_build==0.11.28"]
+build-backend = "uv_build"
+
+[project]
+name = "imagewarden"
+version = "0.1.0"
+description = "Evaluate and roll back text-to-image model releases."
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "torch==2.16.0",
+    "diffusers==0.44.0",
+    "transformers==5.27.1",
+    "accelerate==1.16.0",
+    "fastapi==0.170.1",
+    "uvicorn==0.58.0",
+    "pydantic==2.14.4",
+    "pydantic-settings>=2,<3",
+    "prometheus-client==0.27.0",
+    "numpy==2.6.0",
+    "pillow==13.0.0",
+    "pyyaml>=6,<7",
+    "httpx==0.29.0",
+]
+
+[project.optional-dependencies]
+cpu = ["torch==2.16.0"]
+cuda = ["torch==2.16.0"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.uv]
+# Resolve the CI-only CPU build separately from the default PyPI wheels.
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not gpu' --strict-markers"
+markers = ["gpu: requires a CUDA device and real model weights"]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.ruff.format]
+# Keep the owner's manual and its illustrative Python snippets verbatim.
+exclude = ["AGENTS.md"]

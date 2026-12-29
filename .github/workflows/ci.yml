@@ -1,0 +1,30 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install locked CPU environment
+        run: |
+          python -m pip install uv==0.11.28
+          uv sync --locked --extra cpu --python 3.12
+          .venv/bin/python -c "import torch; assert torch.version.cuda is None"
+      - name: Check code
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+      - name: Run CPU tests
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: .venv/bin/python -m pytest

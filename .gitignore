@@ -1,0 +1,38 @@
+# Local workspace
+.DS_Store
+/imagewarden-TALIMATNAME.md
+.venv/
+.uv-cache/
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Credentials and runtime state
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.db
+*.db-*
+*.sqlite*
+*.log
+
+# Model caches, weights and image outputs
+.cache/
+models/
+weights/
+*.safetensors
+*.ckpt
+*.bin
+*.pt
+*.pth
+*.onnx
+*.png
+*.jpg
+*.jpeg
+*.webp

@@ -2,11 +2,11 @@
 
 Phase: build
 
-Next step: Run the Task 1 configuration tests before implementing the release loader and settings.
+Next step: Write failing tests for the Task 2 registry transitions in `tests/test_registry.py`.
 
 ## Tasks
 
-- [ ] 1 Skeleton and configuration
+- [x] 1 Skeleton and configuration (`feat: project skeleton and release config`)
 - [ ] 2 Registry
 - [ ] 3 Decision logic
 - [ ] 4 Backends, safety and quality
@@ -20,14 +20,16 @@ Next step: Run the Task 1 configuration tests before implementing the release lo
 
 Checked 2026-12-29 on macOS 27.3.1 (arm64).
 
-- Default Python 3.14.0, project Python 3.12.13 available via uv 0.11.28.
-- `nvidia-smi`: command not found. No local CUDA device detected.
-- `df -h .`: 28 GiB available.
+- Default Python 3.14.0, project Python 3.12.13 in `.venv` via uv 0.11.28.
+- `nvidia-smi`: command not found. Torch 2.16.0 reported `torch.cuda.is_available() == False`.
+- `df -h .`: 27 GiB available after setup.
 - PyPI (`/simple/uv/`) and Hugging Face (`/`) both returned HTTP 200 with network access enabled.
+- Local checks passed: 35 CPU tests, Ruff lint and formatting, lock check, dependency check and wheel build.
+- Linux x86_64 dry run selected torch 2.16.0+cpu for CI. GitHub Actions has not run.
 
 ## Blocked
 
-Real-model tests, calibration and demo measurements need a CUDA host. CPU work can proceed.
+No blocker for Tasks 1–3. Real-model tests, calibration and demo measurements need a CUDA host.
 
 ## Deviations
 
